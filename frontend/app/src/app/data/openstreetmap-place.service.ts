@@ -1,0 +1,201 @@
+import { Injectable } from '@angular/core';
+import { MoroccanCity } from './morocco-cities';
+import { OsmPlace } from './osm-place';
+
+interface OverpassElement {
+  type: 'node' | 'way' | 'relation';
+  id: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+}
+
+interface OverpassResponse {
+  elements?: OverpassElement[];
+}
+
+interface CachedPlaces {
+  savedAt: number;
+  places: OsmPlace[];
+}
+
+const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
+const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
+const RESULT_LIMIT = 40;
+const MIN_REQUEST_INTERVAL_MS = 1_000;
+
+@Injectable({ providedIn: 'root' })
+export class OpenStreetMapPlaceService {
+  private lastRequestAt = 0;
+
+  async findNearbyPlaces(city: MoroccanCity, radiusMeters: number): Promise<OsmPlace[]> {
+    const cacheKey = this.cacheKey(city, radiusMeters);
+    const cached = this.readCache(cacheKey);
+    if (cached) return cached;
+
+    await this.waitForRequestSlot();
+    const query = this.buildQuery(city, radiusMeters);
+    const response = await fetch(OVERPASS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: new URLSearchParams({ data: query }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`OpenStreetMap a répondu avec le code ${response.status}.`);
+    }
+
+    const result = (await response.json()) as OverpassResponse;
+    const places = (result.elements ?? [])
+      .map((element) => this.toPlace(element))
+      .filter((place): place is OsmPlace => place !== undefined)
+      .sort((left, right) => this.distanceFrom(city, left) - this.distanceFrom(city, right))
+      .slice(0, 40);
+
+    this.writeCache(cacheKey, places);
+    return places;
+  }
+
+  private buildQuery(city: MoroccanCity, radiusMeters: number): string {
+    const [lat, lon] = city.coordinates;
+    return `
+      [out:json][timeout:20];
+      (
+        nwr(around:${radiusMeters},${lat},${lon})["leisure"~"^(park|garden|nature_reserve|beach_resort)$"];
+        nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(attraction|viewpoint|museum|gallery)$"];
+        nwr(around:${radiusMeters},${lat},${lon})["natural"="beach"];
+      );
+      out center tags ${RESULT_LIMIT};
+    `;
+  }
+
+  private toPlace(element: OverpassElement): OsmPlace | undefined {
+    const tags = element.tags ?? {};
+    const name = tags['name:fr'] ?? tags['name'] ?? tags['name:ar'];
+    const lat = element.lat ?? element.center?.lat;
+    const lon = element.lon ?? element.center?.lon;
+    if (!name || lat === undefined || lon === undefined) return undefined;
+
+    if (tags['leisure']) {
+      return {
+        id: `${element.type}/${element.id}`,
+        name,
+        category: this.leisureLabel(tags['leisure']),
+        kind: tags['leisure'] === 'beach_resort' ? 'beach' : 'green-space',
+        lat,
+        lon,
+        osmType: element.type,
+        osmId: element.id,
+        wikidataId: this.wikidataId(tags['wikidata']),
+        sourceLabel: 'OpenStreetMap',
+        sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+      };
+    }
+
+    if (tags['tourism']) {
+      return {
+        id: `${element.type}/${element.id}`,
+        name,
+        category: this.tourismLabel(tags['tourism']),
+        kind: 'visitor-place',
+        lat,
+        lon,
+        osmType: element.type,
+        osmId: element.id,
+        wikidataId: this.wikidataId(tags['wikidata']),
+        sourceLabel: 'OpenStreetMap',
+        sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+      };
+    }
+
+    if (tags['natural'] === 'beach') {
+      return {
+        id: `${element.type}/${element.id}`,
+        name,
+        category: 'Plage',
+        kind: 'beach',
+        lat,
+        lon,
+        osmType: element.type,
+        osmId: element.id,
+        wikidataId: this.wikidataId(tags['wikidata']),
+        sourceLabel: 'OpenStreetMap',
+        sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+      };
+    }
+
+    return undefined;
+  }
+
+  private leisureLabel(value: string): string {
+    const labels: Record<string, string> = {
+      park: 'Parc',
+      garden: 'Jardin',
+      nature_reserve: 'Réserve naturelle',
+      beach_resort: 'Plage aménagée',
+    };
+    return labels[value] ?? 'Espace de loisirs';
+  }
+
+  private tourismLabel(value: string): string {
+    const labels: Record<string, string> = {
+      attraction: 'Attraction touristique',
+      viewpoint: 'Point de vue',
+      museum: 'Musée',
+      gallery: 'Galerie',
+    };
+    return labels[value] ?? 'Lieu touristique';
+  }
+
+  private wikidataId(value: string | undefined): string | undefined {
+    return value && /^Q\d+$/.test(value) ? value : undefined;
+  }
+
+  private distanceFrom(city: MoroccanCity, place: OsmPlace): number {
+    const [lat, lon] = city.coordinates;
+    const radians = Math.PI / 180;
+    const latDifference = (place.lat - lat) * radians;
+    const lonDifference = (place.lon - lon) * radians;
+    const startLatitude = lat * radians;
+    const endLatitude = place.lat * radians;
+    const value =
+      Math.sin(latDifference / 2) ** 2 +
+      Math.cos(startLatitude) * Math.cos(endLatitude) * Math.sin(lonDifference / 2) ** 2;
+    return 2 * 6_371_000 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+  }
+
+  private cacheKey(city: MoroccanCity, radiusMeters: number): string {
+    return `maroc-en-balade:osm-places:v3:${city.name.toLocaleLowerCase('fr')}:${radiusMeters}`;
+  }
+
+  private async waitForRequestSlot(): Promise<void> {
+    const delay = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - this.lastRequestAt));
+    if (delay > 0) await new Promise((resolve) => window.setTimeout(resolve, delay));
+    this.lastRequestAt = Date.now();
+  }
+
+  private readCache(key: string): OsmPlace[] | undefined {
+    try {
+      const cached = sessionStorage.getItem(key);
+      if (!cached) return undefined;
+      const parsed = JSON.parse(cached) as CachedPlaces;
+      if (Date.now() - parsed.savedAt > CACHE_DURATION_MS) {
+        sessionStorage.removeItem(key);
+        return undefined;
+      }
+      return parsed.places;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private writeCache(key: string, places: OsmPlace[]): void {
+    try {
+      const cached: CachedPlaces = { savedAt: Date.now(), places };
+      sessionStorage.setItem(key, JSON.stringify(cached));
+    } catch {
+      // The map still works when browser storage is disabled or full.
+    }
+  }
+}

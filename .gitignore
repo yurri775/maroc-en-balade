@@ -1,0 +1,28 @@
+# IDE et système
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets et paramètres locaux
+.env
+.env.*
+!.env.example
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# Java / Maven / Gradle
+target/
+build/
+.gradle/
+*.class
+
+# Journaux et données locales
+*.log
+data/local/
+

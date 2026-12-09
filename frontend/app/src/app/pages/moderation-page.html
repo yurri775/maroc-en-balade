@@ -1,0 +1,53 @@
+<main class="content-page moderation-page">
+  <p class="eyebrow">Espace privé</p>
+  <h1>Modération des signalements</h1>
+  <p class="page-intro">Examine chaque signalement avant publication. La clé reste uniquement en mémoire dans cet onglet et n'est jamais enregistrée dans le navigateur.</p>
+
+  @if (!authorized()) {
+    <section class="moderation-access" aria-labelledby="moderation-access-title">
+      <h2 id="moderation-access-title">Accès modérateur</h2>
+      <p>La clé doit être configurée avec <code>MODERATION_API_KEY</code> sur le serveur.</p>
+      <form class="moderation-key-form" (submit)="signIn($event, keyInput.value)">
+        <label for="moderation-key">Clé de modération</label>
+        <input #keyInput id="moderation-key" type="password" autocomplete="current-password" required [value]="moderationKey()" />
+        <button type="submit" [disabled]="loading()">{{ loading() ? 'Vérification...' : 'Ouvrir la file' }}</button>
+      </form>
+      @if (error()) { <p class="moderation-error" role="alert">{{ error() }}</p> }
+    </section>
+  } @else {
+    <div class="moderation-toolbar">
+      <p>{{ pendingReports().length }} signalement(s) en attente</p>
+      <div class="moderation-toolbar-actions">
+        <button type="button" class="moderation-refresh" [disabled]="loading()" (click)="refreshPending()">{{ loading() ? 'Actualisation...' : 'Actualiser' }}</button>
+        <button type="button" class="moderation-logout" (click)="signOut()">Fermer la session</button>
+      </div>
+    </div>
+    @if (message()) { <p class="moderation-message" role="status">{{ message() }}</p> }
+    @if (error()) { <p class="moderation-error" role="alert">{{ error() }}</p> }
+    @if (pendingReports().length === 0) {
+      <section class="moderation-empty"><h2>La file est vide</h2><p>Aucun signalement n'attend de decision.</p></section>
+    }
+    <div class="moderation-list">
+      @for (report of pendingReports(); track report.id) {
+        <article class="moderation-card">
+          <div class="moderation-card-heading">
+            <div>
+              <span class="report-category">{{ report.category }}</span>
+              <h2>{{ report.placeName }}</h2>
+            </div>
+            <a [href]="mapUrl(report)" target="_blank" rel="noopener noreferrer">Voir sur OpenStreetMap ↗</a>
+          </div>
+          <dl>
+            <div><dt>Incident indiqué</dt><dd>{{ formatDate(report.happenedAt) }}</dd></div>
+            <div><dt>Reçu le</dt><dd>{{ formatDate(report.submittedAt) }}</dd></div>
+          </dl>
+          <p class="moderation-description">{{ report.description }}</p>
+          <div class="moderation-actions">
+            <button type="button" [disabled]="savingReportId() !== ''" (click)="decide(report, 'PUBLISHED')">{{ savingReportId() === report.id ? 'Enregistrement...' : 'Publier' }}</button>
+            <button type="button" class="reject-report" [disabled]="savingReportId() !== ''" (click)="decide(report, 'REJECTED')">Refuser</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</main>

@@ -1,0 +1,131 @@
+<main class="content-page">
+  <p class="eyebrow">Carte participative · Maroc</p>
+  <h1>Explorer les lieux</h1>
+  <p class="page-intro">
+    Recherche une ville pour voir les parcs, plages et lieux touristiques répertoriés dans OpenStreetMap autour d’elle.
+  </p>
+
+  <form class="search-form explorer-search" (submit)="onSearch($event, cityInput.value)">
+    <label for="explorer-city">Ville ou région</label>
+    <div class="search-row">
+      <input #cityInput id="explorer-city" type="search" [value]="city" placeholder="Ex. Marrakech" />
+      <button type="submit" [disabled]="loadingPlaces()">Rechercher</button>
+    </div>
+    <p class="search-message" aria-live="polite">{{ message }}</p>
+  </form>
+  <label class="radius-control" for="search-radius">
+    Rayon autour de la localite
+    <select #radius id="search-radius" [value]="radiusKm()" [disabled]="loadingPlaces()" (change)="setRadius(radius.value)">
+      <option value="3">3 km</option>
+      <option value="5">5 km</option>
+      <option value="8">8 km</option>
+      <option value="15">15 km</option>
+      <option value="25">25 km</option>
+    </select>
+  </label>
+
+  @if (reportPlace(); as place) {
+    <section class="report-compose" aria-labelledby="report-title">
+      <div>
+        <p class="eyebrow">A signaler pres de {{ place.name }}</p>
+        <h2 id="report-title">Partager un incident recent</h2>
+        <p>Ton signalement restera prive jusqu'a sa verification. N'inclus ni nom, ni numero de telephone, ni autre information personnelle.</p>
+      </div>
+      <form class="report-form" (submit)="submitReport($event, category.value, description.value, happenedAt.value)">
+        <label for="report-category">Categorie</label>
+        <select #category id="report-category" required>
+          <option value="THEFT">Vol</option>
+          <option value="SCAM">Arnaque</option>
+          <option value="HARASSMENT">Harcelement</option>
+          <option value="OTHER">Autre incident</option>
+        </select>
+        <label for="report-date">Date de l'incident</label>
+        <input #happenedAt id="report-date" type="datetime-local" required />
+        <label for="report-description">Description factuelle (500 caracteres maximum)</label>
+        <textarea #description id="report-description" maxlength="500" rows="3" required></textarea>
+        @if (reportError()) { <p class="report-error" role="alert">{{ reportError() }}</p> }
+        <div class="report-actions">
+          <button type="submit" [disabled]="reportSaving()">{{ reportSaving() ? 'Envoi...' : 'Envoyer pour verification' }}</button>
+          <button type="button" class="report-cancel" [disabled]="reportSaving()" (click)="cancelReport()">Annuler</button>
+        </div>
+      </form>
+    </section>
+  }
+  @if (reportMessage()) { <p class="report-confirmation" role="status">{{ reportMessage() }}</p> }
+
+  <section class="explorer-layout" aria-label="Carte et lieux OpenStreetMap">
+    <div class="explorer-map-column">
+      <div class="map-preview explorer-map">
+        <app-morocco-map [selectedCity]="selectedCity" [places]="filteredPlaces()" [reports]="reports()"></app-morocco-map>
+        <div class="map-caption"><span class="live-dot"></span> Fond OpenStreetMap · lieux issus des données OSM</div>
+      </div>
+      <div class="map-legend" aria-label="Légende des catégories de lieux">
+        <span><i class="legend-dot green-space"></i> Parc ou jardin</span>
+        <span><i class="legend-dot visitor-place"></i> Lieu touristique ou culturel</span>
+        <span><i class="legend-dot beach"></i> Plage</span>
+        <span><i class="legend-dot city-point"></i> Ville recherchée</span>
+        <span><i class="legend-dot safety-report"></i> Signalement récent publié</span>
+      </div>
+    </div>
+
+    <aside class="places-panel" aria-live="polite">
+      <div class="places-panel-heading">
+        <div>
+          <span class="source-label">OpenStreetMap · ODbL</span>
+          <h2>Lieux à proximité</h2>
+        </div>
+        @if (filteredPlaces().length > 0) {
+          <span class="place-count">{{ filteredPlaces().length }}</span>
+        }
+      </div>
+      <p class="source-note">Ces catégories décrivent les données cartographiques. Elles ne signifient pas qu’un lieu est sûr ou recommandé.</p>
+      @if (selectedCity) {
+        <div class="place-filters" role="group" aria-label="Filtrer les lieux par catégorie">
+          <button type="button" [class.active]="selectedFilter() === 'ALL'" (click)="setFilter('ALL')">Tout <span>{{ placeCounts().ALL }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'GREEN'" (click)="setFilter('GREEN')">Espaces verts <span>{{ placeCounts().GREEN }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">Tourisme, culture et hébergements <span>{{ placeCounts().VISITOR }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'BEACH'" (click)="setFilter('BEACH')">Plages <span>{{ placeCounts().BEACH }}</span></button>
+        </div>
+      }
+      @if (places().length >= 500) {
+        <p class="result-cap-note">Limite de 500 lieux atteinte : reduis le rayon ou choisis une categorie pour affiner la recherche.</p>
+      }
+      @if (reportsError()) { <p class="places-state places-error" role="status">{{ reportsError() }}</p> }
+
+      @if (!selectedCity) {
+        <p class="places-state">Recherche une ville pour afficher les lieux répertoriés autour d’elle.</p>
+      }
+      @if (loadingPlaces()) {
+        <p class="places-state">Recherche des lieux OpenStreetMap…</p>
+      }
+      @if (placesError()) {
+        <div class="places-state places-error">
+          <p>{{ placesError() }}</p>
+          <button type="button" class="retry-button" [disabled]="loadingPlaces()" (click)="retryPlaces()">Réessayer</button>
+        </div>
+      }
+      @if (selectedCity && !loadingPlaces() && !placesError() && filteredPlaces().length === 0) {
+        <p class="places-state">{{ places().length === 0 ? 'Aucun lieu nomme n a ete trouve autour de ' + selectedCity.name + '.' : 'Aucun resultat dans ce filtre. Essaie une autre categorie.' }}</p>
+      }
+      @if (filteredPlaces().length > 0) {
+        <ul class="places-list">
+          @for (place of filteredPlaces(); track place.id) {
+            <li>
+              <a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">
+                <i class="legend-dot" [class.green-space]="place.kind === 'green-space'" [class.visitor-place]="place.kind === 'visitor-place'" [class.beach]="place.kind === 'beach'"></i>
+                <span class="place-copy">
+                  <strong>{{ place.name }}</strong>
+                  <small>{{ place.category }} · {{ place.sourceLabel }}</small>
+                </span>
+                <span class="place-open" aria-hidden="true">↗</span>
+              </a>
+              @if (place.backendPlaceId) {
+                <button type="button" class="report-place-button" (click)="startReport(place)">Signaler un incident recemment survenu ici</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+  </section>
+</main>

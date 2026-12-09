@@ -1,0 +1,244 @@
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { BackendPlaceService } from '../data/backend-place.service';
+import { MoroccanCity, findMoroccanCity } from '../data/morocco-cities';
+import { OpenStreetMapPlaceService } from '../data/openstreetmap-place.service';
+import { MoroccoGeocoderService } from '../data/morocco-geocoder.service';
+import { PublishedSafetyReport, ReportCategory, SafetyReportService } from '../data/safety-report.service';
+import { OsmPlace } from '../data/osm-place';
+import { MoroccoMapComponent } from '../shared/morocco-map';
+
+type PlaceFilter = 'ALL' | 'GREEN' | 'VISITOR' | 'BEACH';
+
+@Component({
+  selector: 'app-explorer-page',
+  imports: [MoroccoMapComponent],
+  templateUrl: './explorer-page.html',
+  styleUrl: './explorer-page.css',
+})
+export class ExplorerPage implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly placeService = inject(OpenStreetMapPlaceService);
+  private readonly backendPlaceService = inject(BackendPlaceService);
+  private readonly geocoder = inject(MoroccoGeocoderService);
+  private readonly safetyReportService = inject(SafetyReportService);
+  city = this.route.snapshot.queryParamMap.get('ville') ?? '';
+  selectedCity: MoroccanCity | undefined = findMoroccanCity(this.city);
+  message = this.getMessage();
+  readonly places = signal<OsmPlace[]>([]);
+  readonly selectedFilter = signal<PlaceFilter>('ALL');
+  readonly radiusKm = signal(8);
+  readonly filteredPlaces = computed(() => {
+    const filter = this.selectedFilter();
+    return this.places().filter((place) => {
+      if (filter === 'ALL') return true;
+      if (filter === 'GREEN') return place.kind === 'green-space';
+      if (filter === 'BEACH') return place.kind === 'beach';
+      return place.kind === 'visitor-place';
+    });
+  });
+  readonly placeCounts = computed(() => {
+    const places = this.places();
+    return {
+      ALL: places.length,
+      GREEN: places.filter((place) => place.kind === 'green-space').length,
+      VISITOR: places.filter((place) => place.kind === 'visitor-place').length,
+      BEACH: places.filter((place) => place.kind === 'beach').length,
+    };
+  });
+  readonly reports = signal<PublishedSafetyReport[]>([]);
+  readonly reportPlace = signal<OsmPlace | null>(null);
+  readonly reportSaving = signal(false);
+  readonly reportMessage = signal('');
+  readonly reportError = signal('');
+  readonly reportsError = signal('');
+  readonly loadingPlaces = signal(false);
+  readonly placesError = signal('');
+
+  ngOnInit(): void {
+    if (this.selectedCity) void this.loadPlaces(this.selectedCity);
+  }
+
+  async onSearch(event: Event, city: string): Promise<void> {
+    event.preventDefault();
+    if (this.loadingPlaces()) {
+      this.message = 'La recherche OpenStreetMap est en cours. Attends son résultat avant d’en lancer une autre.';
+      return;
+    }
+    const query = city.trim();
+    if (!query) {
+      this.city = '';
+      this.selectedCity = undefined;
+      this.places.set([]);
+      this.reports.set([]);
+      this.message = 'Entre le nom d’une ville pour la rechercher.';
+      return;
+    }
+
+    let result = findMoroccanCity(query);
+    if (!result) {
+      this.loadingPlaces.set(true);
+      this.message = 'Recherche de cette localite au Maroc...';
+      try {
+        result = await this.geocoder.findPlace(query);
+      } catch {
+        this.loadingPlaces.set(false);
+        this.message = 'Le service de recherche est momentanement indisponible. Reessaie dans un instant.';
+        return;
+      }
+      this.loadingPlaces.set(false);
+    }
+    if (!result) {
+      this.city = query;
+      this.selectedCity = undefined;
+      this.places.set([]);
+      this.reports.set([]);
+      this.message = 'Ville non trouvée dans la liste actuelle. Essaie Rabat, Fès, Marrakech ou une autre grande ville.';
+      return;
+    }
+
+    this.city = result.name;
+    this.selectedCity = result;
+    this.places.set([]);
+    this.reports.set([]);
+    this.message = `Carte centrée sur ${result.name}. Les points représentent des catégories OpenStreetMap, pas des avis de sécurité.`;
+    void this.loadPlaces(result);
+  }
+
+  retryPlaces(): void {
+    if (this.selectedCity) void this.loadPlaces(this.selectedCity);
+  }
+
+  setRadius(value: string): void {
+    const radiusKm = Number(value);
+    if (![3, 5, 8, 15, 25].includes(radiusKm) || radiusKm === this.radiusKm()) return;
+    this.radiusKm.set(radiusKm);
+    if (this.selectedCity) void this.loadPlaces(this.selectedCity, radiusKm * 1_000);
+  }
+
+  setFilter(filter: PlaceFilter): void {
+    this.selectedFilter.set(filter);
+  }
+
+  startReport(place: OsmPlace): void {
+    if (!place.backendPlaceId) return;
+    this.reportPlace.set(place);
+    this.reportMessage.set('');
+    this.reportError.set('');
+  }
+
+  cancelReport(): void {
+    this.reportPlace.set(null);
+    this.reportError.set('');
+  }
+
+  async submitReport(event: Event, category: string, description: string, happenedAt: string): Promise<void> {
+    event.preventDefault();
+    const place = this.reportPlace();
+    if (!place?.backendPlaceId || this.reportSaving()) return;
+    const happenedAtMs = Date.parse(happenedAt);
+    if (!Number.isFinite(happenedAtMs) || happenedAtMs > Date.now() || happenedAtMs < Date.now() - 30 * 24 * 60 * 60 * 1_000) {
+      this.reportError.set('Choisis une date comprise dans les 30 derniers jours.');
+      return;
+    }
+    if (!description.trim() || description.trim().length > 500) {
+      this.reportError.set('La description doit contenir entre 1 et 500 caracteres.');
+      return;
+    }
+    this.reportSaving.set(true);
+    this.reportError.set('');
+    try {
+      const result = await this.safetyReportService.submit(
+        place.backendPlaceId, category as ReportCategory, description, happenedAt);
+      this.reportPlace.set(null);
+      this.reportMessage.set(result.message);
+    } catch (error) {
+      this.reportError.set(error instanceof Error ? error.message : 'Le signalement n a pas pu etre envoye.');
+    } finally {
+      this.reportSaving.set(false);
+    }
+  }
+
+  private async loadPlaces(city: MoroccanCity, radiusMeters = this.radiusKm() * 1_000): Promise<void> {
+    this.loadingPlaces.set(true);
+    this.placesError.set('');
+    const [osmResult, backendResult, reportResult] = await Promise.allSettled([
+      this.placeService.findNearbyPlaces(city, radiusMeters),
+      this.backendPlaceService.findNearbyPlaces(city, radiusMeters),
+      this.safetyReportService.findPublishedNearby(city, radiusMeters),
+    ]);
+
+    const osmPlaces = osmResult.status === 'fulfilled' ? osmResult.value : [];
+    const backendPlaces = backendResult.status === 'fulfilled' ? backendResult.value : [];
+    this.reports.set(reportResult.status === 'fulfilled' ? reportResult.value : []);
+    this.reportsError.set(reportResult.status === 'rejected'
+      ? 'Les signalements publies ne sont pas disponibles pour le moment.'
+      : '');
+    const backendOsmIds = new Set(
+      backendPlaces
+        .filter((place) => place.osmType && place.osmId !== undefined)
+        .map((place) => `${place.osmType}/${place.osmId}`),
+    );
+    const backendWikidataIds = new Set(
+      backendPlaces.map((place) => place.wikidataId).filter((value): value is string => Boolean(value)),
+    );
+    this.places.set([
+      ...backendPlaces,
+      ...osmPlaces.filter((place) =>
+        !this.hasBackendMatch(place, backendOsmIds, backendWikidataIds, backendPlaces)),
+    ]);
+
+    if (osmResult.status === 'rejected' && backendResult.status === 'rejected') {
+      this.placesError.set('Les sources de lieux ne répondent pas pour le moment. Réessaie dans un instant.');
+    } else if (osmResult.status === 'rejected' || backendResult.status === 'rejected') {
+      this.placesError.set('Une source de lieux est indisponible ; les résultats affichés peuvent être incomplets.');
+    }
+    this.loadingPlaces.set(false);
+  }
+
+  private hasBackendMatch(
+    place: OsmPlace,
+    backendOsmIds: Set<string>,
+    backendWikidataIds: Set<string>,
+    backendPlaces: OsmPlace[],
+  ): boolean {
+    if (place.osmType && place.osmId !== undefined && backendOsmIds.has(`${place.osmType}/${place.osmId}`)) {
+      return true;
+    }
+    if (place.wikidataId && backendWikidataIds.has(place.wikidataId)) return true;
+
+    const normalizedName = this.normalizeName(place.name);
+    if (!normalizedName) return false;
+    return backendPlaces.some((backendPlace) =>
+      this.normalizeName(backendPlace.name) === normalizedName
+      && this.distanceMeters(place, backendPlace) <= 100,
+    );
+  }
+
+  private normalizeName(name: string): string {
+    return name.normalize('NFKD')
+      .replace(/\p{M}/gu, '')
+      .toLocaleLowerCase('fr')
+      .replace(/[\p{P}\p{S}\s]+/gu, ' ')
+      .trim();
+  }
+
+  private distanceMeters(left: OsmPlace, right: OsmPlace): number {
+    const radians = Math.PI / 180;
+    const latitudeDelta = (right.lat - left.lat) * radians;
+    const longitudeDelta = (right.lon - left.lon) * radians;
+    const leftLatitude = left.lat * radians;
+    const rightLatitude = right.lat * radians;
+    const value = Math.sin(latitudeDelta / 2) ** 2
+      + Math.cos(leftLatitude) * Math.cos(rightLatitude) * Math.sin(longitudeDelta / 2) ** 2;
+    return 2 * 6_371_000 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+  }
+  private getMessage(): string {
+    if (this.selectedCity) {
+      return `Carte centrée sur ${this.selectedCity.name}. Les points représentent des catégories OpenStreetMap, pas des avis de sécurité.`;
+    }
+    return this.city
+      ? 'Ville non trouvée dans la liste actuelle. Essaie Rabat, Fès, Marrakech ou une autre grande ville.'
+      : 'Recherche locale parmi les principales villes marocaines.';
+  }
+}

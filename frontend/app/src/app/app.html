@@ -1,0 +1,19 @@
+<header class="topbar">
+  <a class="brand" routerLink="/" aria-label="Maroc en balade, accueil">
+    <span class="brand-mark" aria-hidden="true">م</span>
+    <span>Maroc <strong>en balade</strong></span>
+  </a>
+  <nav class="main-nav" aria-label="Navigation principale">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+    <a routerLink="/explorer" routerLinkActive="active">Explorer</a>
+    <a routerLink="/moderation" routerLinkActive="active">Modération</a>
+  </nav>
+  <span class="prototype-badge">Prototype en construction</span>
+</header>
+
+<router-outlet></router-outlet>
+
+<footer>
+  <span>Maroc en balade</span>
+  <span>Projet d’apprentissage · Informations de démonstration</span>
+</footer>

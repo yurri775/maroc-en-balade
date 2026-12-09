@@ -1,0 +1,62 @@
+<main id="accueil">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Explorer le Maroc autrement</p>
+      <h1 id="hero-title">Trouve ton prochain coin de balade.</h1>
+      <p class="intro">
+        Une carte participative pour découvrir des lieux recommandés et consulter
+        des signalements récents, avec leur date et leur source.
+      </p>
+
+      <form class="search-form" (submit)="onSearch($event, cityInput.value)">
+        <label for="city-search">Où veux-tu aller ?</label>
+        <div class="search-row">
+          <input
+            #cityInput
+            id="city-search"
+            name="city"
+            type="search"
+            placeholder="Ex. Rabat, Fès, Agadir…"
+            autocomplete="off"
+          />
+          <button type="submit">Rechercher</button>
+        </div>
+        <p class="search-message" aria-live="polite">{{ searchMessage }}</p>
+      </form>
+    </div>
+
+    <aside class="map-preview" aria-label="Aperçu de la future carte">
+      <app-morocco-map></app-morocco-map>
+      <div class="map-caption"><span class="live-dot"></span> Carte du Maroc · OpenStreetMap</div>
+    </aside>
+  </section>
+
+  <section class="principles" aria-label="Principes du projet">
+    <article class="principle-card">
+      <span class="principle-icon green" aria-hidden="true">↗</span>
+      <div>
+        <h2>Lieux recommandés</h2>
+        <p>Des idées de promenades partagées par la communauté.</p>
+      </div>
+    </article>
+    <article class="principle-card">
+      <span class="principle-icon amber" aria-hidden="true">!</span>
+      <div>
+        <h2>Signalements datés</h2>
+        <p>Une indication doit expliquer quoi, où et quand.</p>
+      </div>
+    </article>
+    <article class="principle-card">
+      <span class="principle-icon blue" aria-hidden="true">i</span>
+      <div>
+        <h2>Sources visibles</h2>
+        <p>Les données cartographiques et les avis restent distincts.</p>
+      </div>
+    </article>
+  </section>
+
+  <p class="demo-note">
+    Cette page est un prototype d’apprentissage. Elle ne contient pas encore
+    de lieux ni de conseils de sécurité réels.
+  </p>
+</main>

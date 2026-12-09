@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Prototype de carte touristique participative pour découvrir le Maroc."
+    />
+    <title>Maroc en balade — prototype</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#accueil" aria-label="Maroc en balade, accueil">
+        <span class="brand-mark" aria-hidden="true">م</span>
+        <span>Maroc <strong>en balade</strong></span>
+      </a>
+      <span class="prototype-badge">Prototype en construction</span>
+    </header>
+
+    <main id="accueil">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Explorer le Maroc autrement</p>
+          <h1 id="hero-title">Trouve ton prochain coin de balade.</h1>
+          <p class="intro">
+            Une carte participative pour découvrir le Maroc. Les lieux et les
+            signalements seront ajoutés après vérification de leurs sources.
+          </p>
+
+          <form id="search-form" class="search-form">
+            <label for="city-search">Où veux-tu aller ?</label>
+            <div class="search-row">
+              <input
+                id="city-search"
+                name="city"
+                type="search"
+                placeholder="Ex. Rabat, Fès, Agadir…"
+                autocomplete="off"
+              />
+              <button type="submit">Rechercher</button>
+            </div>
+            <p id="search-message" class="search-message" aria-live="polite">
+              Recherche locale parmi les principales villes marocaines.
+            </p>
+          </form>
+        </div>
+
+        <aside class="map-preview" aria-label="Carte interactive OpenStreetMap du Maroc">
+          <iframe
+            class="osm-map"
+            title="Carte OpenStreetMap du Maroc"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=-17.5%2C21.0%2C-1.0%2C35.9&amp;layer=mapnik"
+            loading="lazy"
+          ></iframe>
+          <div class="map-caption"><span class="live-dot"></span> Carte du Maroc · OpenStreetMap</div>
+        </aside>
+      </section>
+
+      <section class="principles" aria-label="Principes du projet">
+        <article class="principle-card">
+          <span class="principle-icon green" aria-hidden="true">↗</span>
+          <div>
+            <h2>Lieux recommandés</h2>
+            <p>Des idées de promenades partagées par la communauté.</p>
+          </div>
+        </article>
+        <article class="principle-card">
+          <span class="principle-icon amber" aria-hidden="true">!</span>
+          <div>
+            <h2>Signalements datés</h2>
+            <p>Une indication doit expliquer quoi, où et quand.</p>
+          </div>
+        </article>
+        <article class="principle-card">
+          <span class="principle-icon blue" aria-hidden="true">i</span>
+          <div>
+            <h2>Sources visibles</h2>
+            <p>Les données cartographiques et les avis restent distincts.</p>
+          </div>
+        </article>
+      </section>
+
+      <p class="demo-note">
+        Cette page est un prototype d’apprentissage. Elle ne contient pas encore
+        de lieux ni de conseils de sécurité réels.
+      </p>
+    </main>
+
+    <footer>
+      <span>Maroc en balade</span>
+      <span>Projet d’apprentissage · Sprint 2</span>
+    </footer>
+  </body>
+</html>
