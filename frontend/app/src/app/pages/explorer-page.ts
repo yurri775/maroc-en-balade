@@ -4,6 +4,7 @@ import { BackendPlaceService } from '../data/backend-place.service';
 import { MoroccanCity, findMoroccanCity } from '../data/morocco-cities';
 import { OpenStreetMapPlaceService } from '../data/openstreetmap-place.service';
 import { MoroccoGeocoderService } from '../data/morocco-geocoder.service';
+import { MoroccoCommunesService, MoroccanCommune } from '../data/morocco-communes.service';
 import { PublishedSafetyReport, ReportCategory, SafetyReportService } from '../data/safety-report.service';
 import { OsmPlace } from '../data/osm-place';
 import { MoroccoMapComponent } from '../shared/morocco-map';
@@ -21,11 +22,26 @@ export class ExplorerPage implements OnInit {
   private readonly placeService = inject(OpenStreetMapPlaceService);
   private readonly backendPlaceService = inject(BackendPlaceService);
   private readonly geocoder = inject(MoroccoGeocoderService);
+  private readonly communesService = inject(MoroccoCommunesService);
   private readonly safetyReportService = inject(SafetyReportService);
   city = this.route.snapshot.queryParamMap.get('ville') ?? '';
   selectedCity: MoroccanCity | undefined = findMoroccanCity(this.city);
   message = this.getMessage();
   readonly places = signal<OsmPlace[]>([]);
+  readonly communes = signal<MoroccanCommune[]>([]);
+  readonly selectedRegion = signal('');
+  readonly regions = computed(() => {
+    const unique = new Map(this.communes().map((commune) => [commune.regionCode, commune.regionName]));
+    return [...unique.entries()]
+      .map(([code, name]) => ({ code, name }))
+      .sort((left, right) => left.name.localeCompare(right.name, 'fr'));
+  });
+  readonly availableCommunes = computed(() => {
+    const region = this.selectedRegion();
+    return this.communes()
+      .filter((commune) => !region || commune.regionCode === region)
+      .sort((left, right) => left.name.localeCompare(right.name, 'fr'));
+  });
   readonly selectedFilter = signal<PlaceFilter>('ALL');
   readonly radiusKm = signal(8);
   readonly filteredPlaces = computed(() => {
@@ -54,9 +70,23 @@ export class ExplorerPage implements OnInit {
   readonly reportsError = signal('');
   readonly loadingPlaces = signal(false);
   readonly placesError = signal('');
+  readonly communeDataError = signal('');
+  readonly communesLoading = signal(true);
 
   ngOnInit(): void {
+    void this.loadCommunes();
     if (this.selectedCity) void this.loadPlaces(this.selectedCity);
+  }
+
+  setRegion(regionCode: string): void {
+    this.selectedRegion.set(this.regions().some((region) => region.code === regionCode) ? regionCode : '');
+    this.city = '';
+    this.selectedCity = undefined;
+    this.places.set([]);
+    this.reports.set([]);
+    this.message = this.selectedRegion()
+      ? 'Région choisie. Sélectionne ensuite une commune dans la recherche.'
+      : 'Recherche une ville ou une commune du Maroc.';
   }
 
   async onSearch(event: Event, city: string): Promise<void> {
@@ -75,12 +105,20 @@ export class ExplorerPage implements OnInit {
       return;
     }
 
-    let result = findMoroccanCity(query);
+    let result = this.selectedRegion() ? undefined : findMoroccanCity(query);
+    if (!result) {
+      try {
+        result = await this.communesService.findPlace(query, this.selectedRegion());
+      } catch {
+        this.communeDataError.set('La liste des communes est indisponible ; la recherche libre reste active.');
+      }
+    }
     if (!result) {
       this.loadingPlaces.set(true);
       this.message = 'Recherche de cette localite au Maroc...';
       try {
-        result = await this.geocoder.findPlace(query);
+        const geocodingQuery = query.replace(/\s+—\s+/g, ', ');
+        result = await this.geocoder.findPlace(geocodingQuery);
       } catch {
         this.loadingPlaces.set(false);
         this.message = 'Le service de recherche est momentanement indisponible. Reessaie dans un instant.';
@@ -194,6 +232,17 @@ export class ExplorerPage implements OnInit {
       this.placesError.set('Une source de lieux est indisponible ; les résultats affichés peuvent être incomplets.');
     }
     this.loadingPlaces.set(false);
+  }
+
+  private async loadCommunes(): Promise<void> {
+    try {
+      this.communes.set(await this.communesService.list());
+      this.communeDataError.set('');
+    } catch {
+      this.communeDataError.set('La liste des communes est indisponible ; tu peux toujours rechercher une localité manuellement.');
+    } finally {
+      this.communesLoading.set(false);
+    }
   }
 
   private hasBackendMatch(

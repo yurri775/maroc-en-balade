@@ -1,4 +1,7 @@
 .explorer-map-column { min-width: 0; }
+.region-filter { width: 100%; margin: 0 0 10px; padding: 10px 11px; border: 1px solid #dfe7df; border-radius: 9px; background: #fff; color: #33443c; font: inherit; font-size: 13px; }
+.commune-attribution { margin: 4px 0 12px; color: #78877e; font-size: 10px; line-height: 1.5; }
+.commune-attribution a { color: #2b7054; }
 .report-compose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); gap: 20px; margin: 20px 0; padding: 22px; border: 1px solid #e6d9d4; border-radius: 17px; background: #fffaf8; }
 .report-compose h2 { margin: 7px 0; color: #553b36; font-family: Manrope, sans-serif; font-size: 19px; }
 .report-compose p { color: #786964; font-size: 12px; line-height: 1.6; }

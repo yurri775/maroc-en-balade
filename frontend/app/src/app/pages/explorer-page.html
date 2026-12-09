@@ -2,16 +2,31 @@
   <p class="eyebrow">Carte participative · Maroc</p>
   <h1>Explorer les lieux</h1>
   <p class="page-intro">
-    Recherche une ville pour voir les parcs, plages et lieux touristiques répertoriés dans OpenStreetMap autour d’elle.
+    Choisis une région ou recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.
   </p>
 
   <form class="search-form explorer-search" (submit)="onSearch($event, cityInput.value)">
-    <label for="explorer-city">Ville ou région</label>
+    <label for="explorer-region">Filtrer par région (facultatif)</label>
+    <select id="explorer-region" class="region-filter" [value]="selectedRegion()" [disabled]="communesLoading()" (change)="setRegion(regionInput.value)" #regionInput>
+      <option value="">Toutes les régions</option>
+      @for (region of regions(); track region.code) {
+        <option [value]="region.code">{{ region.name }}</option>
+      }
+    </select>
+    <label for="explorer-city">Ville ou commune</label>
+    @if (communesLoading()) { <p class="commune-loading" role="status">Chargement des 1 503 communes du Maroc…</p> }
     <div class="search-row">
-      <input #cityInput id="explorer-city" type="search" [value]="city" placeholder="Ex. Marrakech" />
+      <input #cityInput id="explorer-city" type="search" list="moroccan-communes" [value]="city" placeholder="Ex. Marrakech ou Chefchaouen" />
+      <datalist id="moroccan-communes">
+        @for (commune of availableCommunes(); track commune.code) {
+          <option [value]="commune.name + ' — ' + commune.regionName" [label]="commune.nameArabic"></option>
+        }
+      </datalist>
       <button type="submit" [disabled]="loadingPlaces()">Rechercher</button>
     </div>
     <p class="search-message" aria-live="polite">{{ message }}</p>
+    <p class="commune-attribution">Communes et noms : HCP, via <a href="https://github.com/zkousama/morocco-communes/tree/4ec363333fea43e712820e20f59532bac5df0b07" target="_blank" rel="noopener noreferrer">Morocco communes</a> (CC BY 4.0). Coordonnées cartographiques : OpenStreetMap (ODbL).</p>
+    @if (communeDataError()) { <p class="search-message" role="status">{{ communeDataError() }}</p> }
   </form>
   <label class="radius-control" for="search-radius">
     Rayon autour de la localite
