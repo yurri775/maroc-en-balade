@@ -4,7 +4,7 @@ Projet d'apprentissage : créer une carte interactive pour aider les voyageurs �
 
 ## État du projet
 
-Priorité actuelle : Lot 2 — refonte de l’explorateur, synchronisation carte/liste, accessibilité et langues. La sélection des lieux est synchronisée; repères activables au clavier; le parcours principal, l’aide, les urgences et le formulaire de signalement sont disponibles en français, anglais, espagnol et arabe (RTL). La préférence est mémorisée sur l’appareil. Il reste à traduire les états secondaires, puis à finir la revue visuelle et accessibilité. Voir [docs/SPRINTS.md](docs/SPRINTS.md) et le [brief pour Claude](docs/CLAUDE-HANDOFF.md).
+Priorité actuelle : Lot 2 — refonte de l’explorateur, synchronisation carte/liste, accessibilité et langues. La sélection des lieux est synchronisée; repères activables au clavier; le parcours, les états, l’aide, les urgences et le formulaire sont disponibles en français, anglais, espagnol et arabe (RTL). Les traductions sont chargées à la demande. Il reste la revue visuelle et accessibilité, ainsi que l’alignement des libellés de données OSM. Voir [docs/SPRINTS.md](docs/SPRINTS.md) et le [brief pour Claude](docs/CLAUDE-HANDOFF.md).
 
 ## Pile technique visée
 
