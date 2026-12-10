@@ -32,6 +32,7 @@ interface SubmitReportResponse {
 }
 
 const API_URL = 'http://localhost:8080/api/reports';
+const NEARBY_TIMEOUT_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class SafetyReportService {
@@ -55,7 +56,9 @@ export class SafetyReportService {
   async findPublishedNearby(city: MoroccanCity, radiusMeters: number): Promise<PublishedSafetyReport[]> {
     const [lat, lon] = city.coordinates;
     const params = new URLSearchParams({ lat: String(lat), lon: String(lon), radius: String(radiusMeters) });
-    const response = await fetch(`${API_URL}?${params}`);
+    const response = await fetch(`${API_URL}?${params}`, {
+      signal: AbortSignal.timeout(NEARBY_TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`L'API a repondu avec le code ${response.status}.`);
     return (await response.json()) as PublishedSafetyReport[];
   }

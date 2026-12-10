@@ -24,6 +24,7 @@ const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
 const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
 const RESULT_LIMIT = 80;
 const MIN_REQUEST_INTERVAL_MS = 1_000;
+const REQUEST_TIMEOUT_MS = 28_000;
 
 @Injectable({ providedIn: 'root' })
 export class OpenStreetMapPlaceService {
@@ -40,6 +41,7 @@ export class OpenStreetMapPlaceService {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!response.ok) {

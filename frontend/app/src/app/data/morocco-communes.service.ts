@@ -16,6 +16,8 @@ interface CommuneDataset {
   communes: MoroccanCommune[];
 }
 
+const REQUEST_TIMEOUT_MS = 10_000;
+
 @Injectable({ providedIn: 'root' })
 export class MoroccoCommunesService {
   private dataset?: Promise<MoroccanCommune[]>;
@@ -49,7 +51,10 @@ export class MoroccoCommunesService {
   }
 
   private async load(): Promise<MoroccanCommune[]> {
-    const response = await fetch('/data/morocco-communes.json', { headers: { Accept: 'application/json' } });
+    const response = await fetch('/data/morocco-communes.json', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`Le fichier des communes a répondu avec le code ${response.status}.`);
     const dataset = (await response.json()) as CommuneDataset;
     if (!Array.isArray(dataset.communes) || dataset.communes.length !== 1_503) {

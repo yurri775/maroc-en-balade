@@ -10,6 +10,7 @@ interface NominatimResult {
 
 const CACHE_PREFIX = 'maroc-en-balade:geocode:ma:v1:';
 const GEOCODING_ENDPOINT = 'http://localhost:8080/api/geocoding';
+const REQUEST_TIMEOUT_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class MoroccoGeocoderService {
@@ -22,7 +23,10 @@ export class MoroccoGeocoderService {
     } catch { /* Continue without browser cache. */ }
 
     const params = new URLSearchParams({ query: key });
-    const response = await fetch(`${GEOCODING_ENDPOINT}?${params}`, { headers: { Accept: 'application/json' } });
+    const response = await fetch(`${GEOCODING_ENDPOINT}?${params}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`Le service de recherche a repondu avec le code ${response.status}.`);
     const results = (await response.json()) as NominatimResult[];
     const result = results.find((item) => item.address?.country_code === 'ma');
