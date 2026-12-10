@@ -16,6 +16,7 @@ const FALLBACK_TEXT: Record<string, string> = {
   eyebrow: 'Carte participative · Maroc', title: 'Explorer les lieux', intro: 'Choisis une région ou recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.',
   region: 'Filtrer par région (facultatif)', allRegions: 'Toutes les régions', city: 'Ville ou commune', loadingCommunes: 'Chargement des communes…', search: 'Rechercher', radius: 'Rayon autour de la localité', locate: '⌖ Où je suis ?', walking: '▶ Je me balade', stopWalking: '■ Arrêter ma balade', help: '! Je suis perdu / mal à l’aise', share: 'Partager ma position', settings: 'Réglages et langue', language: 'Langue de l’interface',
   privacy: 'La position reste sur cet appareil. Le fond cartographique charge les tuiles de la zone affichée.', searchPlace: 'Chercher un lieu ou une catégorie', all: 'Tout', green: 'Espaces verts', visitor: 'Culture, hébergements et services', beach: 'Plages', nearby: 'Lieux à proximité', sourceNote: 'Les catégories décrivent les données cartographiques; elles ne signifient pas qu’un lieu est sûr ou recommandé.', selectMap: 'Afficher sur la carte', osmCard: 'Voir la fiche OSM', noCity: 'Recherche une ville pour afficher les lieux répertoriés autour d’elle.', initialMessage: 'Recherche locale parmi les principales villes marocaines.',
+  mapCentered: 'Carte centrée sur {city}. Les lieux sont des catégories OSM, pas des avis de sécurité.', reportsUnavailable: 'Les signalements publiés ne sont pas disponibles.', placesUnavailable: 'Les sources de lieux sont indisponibles. Réessaie bientôt.', placesPartial: 'Une source de lieux est indisponible; les résultats peuvent être incomplets.', communesLoadFailed: 'La liste des communes est indisponible; recherche une localité manuellement.', reportDateInvalid: 'Choisis une date comprise dans les 30 derniers jours.', reportDescriptionInvalid: 'La description doit contenir entre 1 et 500 caractères.', reportSent: 'Signalement envoyé pour vérification.', reportFailed: 'Le signalement n’a pas pu être envoyé.',
 };
 
 @Component({
@@ -117,6 +118,11 @@ export class ExplorerPage implements OnInit, OnDestroy {
   private messageValue = '';
   private locationMessageKey = '';
   private shareMessageKey = '';
+  private reportsErrorKey = '';
+  private placesErrorKey = '';
+  private communeErrorKey = '';
+  private reportErrorKey = '';
+  private reportMessageKey = '';
   private readonly updateNetworkStatus = () => this.offline.set(!navigator.onLine);
   readonly currentWalkReport = computed(() => {
     const position = this.currentPosition();
@@ -257,6 +263,11 @@ export class ExplorerPage implements OnInit, OnDestroy {
     if (this.messageKey) this.message = this.messageValue ? this.tWith(this.messageKey, this.messageValue) : this.t(this.messageKey);
     if (this.locationMessageKey) this.locationMessage.set(this.t(this.locationMessageKey));
     if (this.shareMessageKey) this.shareMessage.set(this.t(this.shareMessageKey));
+    if (this.reportsErrorKey) this.reportsError.set(this.t(this.reportsErrorKey));
+    if (this.placesErrorKey) this.placesError.set(this.t(this.placesErrorKey));
+    if (this.communeErrorKey) this.communeDataError.set(this.t(this.communeErrorKey));
+    if (this.reportErrorKey) this.reportError.set(this.t(this.reportErrorKey));
+    if (this.reportMessageKey) this.reportMessage.set(this.t(this.reportMessageKey));
   }
 
   private setTranslatedMessage(key: string, value = ''): void {
@@ -274,6 +285,12 @@ export class ExplorerPage implements OnInit, OnDestroy {
     this.shareMessageKey = key;
     this.shareMessage.set(this.t(key));
   }
+
+  private setReportsError(key = ''): void { this.reportsErrorKey = key; this.reportsError.set(key ? this.t(key) : ''); }
+  private setPlacesError(key = ''): void { this.placesErrorKey = key; this.placesError.set(key ? this.t(key) : ''); }
+  private setCommuneError(key = ''): void { this.communeErrorKey = key; this.communeDataError.set(key ? this.t(key) : ''); }
+  private setReportError(key = ''): void { this.reportErrorKey = key; this.reportError.set(key ? this.t(key) : ''); }
+  private setReportMessage(key = ''): void { this.reportMessageKey = key; this.reportMessage.set(key ? this.t(key) : ''); }
 
   private readLanguage(): ExplorerLanguage {
     try {
@@ -336,7 +353,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
       try {
         result = await this.communesService.findPlace(query, this.selectedRegion());
       } catch {
-        this.communeDataError.set(this.t('communeUnavailable'));
+      this.setCommuneError('communeUnavailable');
       }
     }
     if (!result) {
@@ -387,13 +404,13 @@ export class ExplorerPage implements OnInit, OnDestroy {
   startReport(place: OsmPlace): void {
     if (!place.backendPlaceId) return;
     this.reportPlace.set(place);
-    this.reportMessage.set('');
-    this.reportError.set('');
+    this.setReportMessage();
+    this.setReportError();
   }
 
   cancelReport(): void {
     this.reportPlace.set(null);
-    this.reportError.set('');
+    this.setReportError();
   }
 
   async submitReport(event: Event, category: string, description: string, happenedAt: string): Promise<void> {
@@ -402,22 +419,22 @@ export class ExplorerPage implements OnInit, OnDestroy {
     if (!place?.backendPlaceId || this.reportSaving()) return;
     const happenedAtMs = Date.parse(happenedAt);
     if (!Number.isFinite(happenedAtMs) || happenedAtMs > Date.now() || happenedAtMs < Date.now() - 30 * 24 * 60 * 60 * 1_000) {
-      this.reportError.set(this.t('reportDateInvalid'));
+      this.setReportError('reportDateInvalid');
       return;
     }
     if (!description.trim() || description.trim().length > 500) {
-      this.reportError.set(this.t('reportDescriptionInvalid'));
+      this.setReportError('reportDescriptionInvalid');
       return;
     }
     this.reportSaving.set(true);
-    this.reportError.set('');
+    this.setReportError();
     try {
       const result = await this.safetyReportService.submit(
         place.backendPlaceId, category as ReportCategory, description, happenedAt);
       this.reportPlace.set(null);
-      this.reportMessage.set(this.t('reportSent'));
+      this.setReportMessage('reportSent');
     } catch (error) {
-      this.reportError.set(this.t('reportFailed'));
+      this.setReportError('reportFailed');
     } finally {
       this.reportSaving.set(false);
     }
@@ -425,7 +442,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
 
   private async loadPlaces(city: MoroccanCity, radiusMeters = this.radiusKm() * 1_000): Promise<void> {
     this.loadingPlaces.set(true);
-    this.placesError.set('');
+    this.setPlacesError();
     const [osmResult, backendResult, reportResult] = await Promise.allSettled([
       this.placeService.findNearbyPlaces(city, radiusMeters),
       this.backendPlaceService.findNearbyPlaces(city, radiusMeters),
@@ -437,9 +454,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
     const publishedReports = reportResult.status === 'fulfilled' ? reportResult.value : [];
     this.reports.set(publishedReports);
     this.reportsMayBeCapped.set(publishedReports.length >= 200);
-    this.reportsError.set(reportResult.status === 'rejected'
-      ? this.t('reportsUnavailable')
-      : '');
+    this.setReportsError(reportResult.status === 'rejected' ? 'reportsUnavailable' : '');
     const backendOsmIds = new Set(
       backendPlaces
         .filter((place) => place.osmType && place.osmId !== undefined)
@@ -455,9 +470,9 @@ export class ExplorerPage implements OnInit, OnDestroy {
     ]);
 
     if (osmResult.status === 'rejected' && backendResult.status === 'rejected') {
-      this.placesError.set(this.t('placesUnavailable'));
+      this.setPlacesError('placesUnavailable');
     } else if (osmResult.status === 'rejected' || backendResult.status === 'rejected') {
-      this.placesError.set(this.t('placesPartial'));
+      this.setPlacesError('placesPartial');
     }
     this.loadingPlaces.set(false);
   }
@@ -465,9 +480,9 @@ export class ExplorerPage implements OnInit, OnDestroy {
   private async loadCommunes(): Promise<void> {
     try {
       this.communes.set(await this.communesService.list());
-      this.communeDataError.set('');
+      this.setCommuneError();
     } catch {
-      this.communeDataError.set(this.t('communesLoadFailed'));
+      this.setCommuneError('communesLoadFailed');
     } finally {
       this.communesLoading.set(false);
     }

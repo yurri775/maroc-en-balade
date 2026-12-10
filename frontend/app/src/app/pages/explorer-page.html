@@ -41,7 +41,7 @@
 
   <section class="traveler-tools" aria-label="{{ t('toolsLabel') }}">
     <button type="button" class="traveler-action" (click)="locateMe()">{{ t('locate') }}</button>
-    <button type="button" class="traveler-action" [class.active]="walking()" (click)="toggleWalking()">{{ walking() ? t('stopWalking') : t('walking') }}</button>
+    <button type="button" class="traveler-action" [class.active]="walking()" [attr.aria-pressed]="walking()" (click)="toggleWalking()">{{ walking() ? t('stopWalking') : t('walking') }}</button>
     <button type="button" class="traveler-action help-action" [attr.aria-controls]="showHelpPlaces() ? 'traveler-help' : null" [attr.aria-expanded]="showHelpPlaces()" (click)="showHelpPlaces.set(!showHelpPlaces())">{{ t('help') }}</button>
     @if (currentPosition()) { <button type="button" class="traveler-action share-action" (click)="sharePosition()">{{ t('share') }}</button> }
     <details class="traveler-settings">
