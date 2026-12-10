@@ -236,6 +236,12 @@ export class ExplorerPage implements OnInit, OnDestroy {
     return this.formatDistance(this.coordinateDistanceMeters(position, [place.lat, place.lon]));
   }
 
+  displayCategory(place: OsmPlace): string {
+    if (place.kind === 'green-space') return this.t('park');
+    if (place.kind === 'beach') return this.t('beach');
+    return this.t('visitor');
+  }
+
   selectPlace(id: string): void {
     this.selectedPlaceId.set(id);
   }

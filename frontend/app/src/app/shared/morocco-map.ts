@@ -159,7 +159,7 @@ export class MoroccoMapComponent implements AfterViewInit, OnChanges, OnDestroy 
       if (element) {
         element.setAttribute('tabindex', '0');
         element.setAttribute('role', 'button');
-        element.setAttribute('aria-label', `${place.name}, ${place.category}`);
+        element.setAttribute('aria-label', `${place.name}, ${this.displayCategory(place)}`);
         element.addEventListener('keydown', (event: KeyboardEvent) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -244,7 +244,7 @@ export class MoroccoMapComponent implements AfterViewInit, OnChanges, OnDestroy 
     const name = document.createElement('strong');
     name.textContent = place.name;
     const category = document.createElement('div');
-    category.textContent = `${place.category} · ${place.sourceLabel}`;
+    category.textContent = `${this.displayCategory(place)} · ${place.sourceLabel}`;
     const note = document.createElement('small');
     note.textContent = this.translate('Catégorie cartographique, pas un avis de sécurité.', 'Map category, not a safety rating.', 'Categoría cartográfica, no es una evaluación de seguridad.', 'فئة على الخريطة وليست تقييماً للسلامة.');
     const link = document.createElement('a');
@@ -258,6 +258,12 @@ export class MoroccoMapComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   private translate(fr: string, en: string, es: string, ar: string): string {
     return ({ fr, en, es, ar })[this.language];
+  }
+
+  private displayCategory(place: OsmPlace): string {
+    if (place.kind === 'green-space') return this.translate('Parc ou jardin', 'Park or garden', 'Parque o jardín', 'حديقة أو مساحة خضراء');
+    if (place.kind === 'beach') return this.translate('Plage', 'Beach', 'Playa', 'شاطئ');
+    return this.translate('Culture, hébergements et services', 'Culture, stays and services', 'Cultura, alojamientos y servicios', 'ثقافة وإقامة وخدمات');
   }
 
   ngOnDestroy(): void {

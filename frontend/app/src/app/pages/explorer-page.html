@@ -66,7 +66,7 @@
           <p>{{ tWith('helpOutside', selectedCity.name) }}</p>
         } @else if (helpPlaces().length) {
           <ul>@for (place of helpPlaces(); track place.id) {
-            <li><a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ place.name }} · {{ place.category }} {{ helpPlaceDistance(place) }}</a></li>
+            <li><a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ place.name }} · {{ displayCategory(place) }} {{ helpPlaceDistance(place) }}</a></li>
           }</ul>
         } @else {
           <p>{{ t('helpNone') }}</p>
@@ -189,7 +189,7 @@
                 <i class="legend-dot" [class.green-space]="place.kind === 'green-space'" [class.visitor-place]="place.kind === 'visitor-place'" [class.beach]="place.kind === 'beach'"></i>
                 <span class="place-copy">
                   <strong>{{ place.name }}</strong>
-                  <small>{{ place.category }} · {{ place.sourceLabel }}</small>
+                  <small>{{ displayCategory(place) }} · {{ place.sourceLabel }}</small>
                 </span>
                 <span class="place-open" aria-hidden="true">⌖</span>
               </button>
