@@ -1,28 +1,26 @@
-<main class="content-page explorer-page">
-  <p class="eyebrow">Carte participative · Maroc</p>
-  <h1>Explorer les lieux</h1>
-  <p class="page-intro">
-    Choisis une région ou recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.
-  </p>
+<main class="content-page explorer-page" [attr.lang]="language()" [attr.dir]="language() === 'ar' ? 'rtl' : 'ltr'">
+  <p class="eyebrow">{{ t('eyebrow') }}</p>
+  <h1>{{ t('title') }}</h1>
+  <p class="page-intro">{{ t('intro') }}</p>
 
   <form class="search-form explorer-search" (submit)="onSearch($event, cityInput.value)">
-    <label for="explorer-region">Filtrer par région (facultatif)</label>
+    <label for="explorer-region">{{ t('region') }}</label>
     <select id="explorer-region" class="region-filter" [value]="selectedRegion()" [disabled]="communesLoading()" (change)="setRegion(regionInput.value)" #regionInput>
-      <option value="">Toutes les régions</option>
+      <option value="">{{ t('allRegions') }}</option>
       @for (region of regions(); track region.code) {
         <option [value]="region.code">{{ region.name }}</option>
       }
     </select>
-    <label for="explorer-city">Ville ou commune</label>
-    @if (communesLoading()) { <p class="commune-loading" role="status">Chargement des 1 503 communes du Maroc…</p> }
+    <label for="explorer-city">{{ t('city') }}</label>
+    @if (communesLoading()) { <p class="commune-loading" role="status">{{ t('loadingCommunes') }}</p> }
     <div class="search-row">
-      <input #cityInput id="explorer-city" type="search" list="moroccan-communes" [value]="city" placeholder="Ex. Marrakech ou Chefchaouen" />
+      <input #cityInput id="explorer-city" type="search" list="moroccan-communes" [value]="city" [placeholder]="language() === 'en' ? 'e.g. Marrakech or Chefchaouen' : language() === 'es' ? 'Ej. Marrakech o Chefchaouen' : language() === 'ar' ? 'مثال: مراكش أو شفشاون' : 'Ex. Marrakech ou Chefchaouen'" />
       <datalist id="moroccan-communes">
         @for (commune of availableCommunes(); track commune.code) {
           <option [value]="commune.name + ' — ' + commune.regionName" [label]="commune.nameArabic"></option>
         }
       </datalist>
-      <button type="submit" [disabled]="loadingPlaces()">Rechercher</button>
+      <button type="submit" [disabled]="loadingPlaces()">{{ t('search') }}</button>
     </div>
     <p class="search-message" aria-live="polite">{{ message }}</p>
     @if (offline()) { <p class="offline-message" role="status">Le navigateur signale une connexion hors ligne. Les tuiles peuvent ne pas charger et les données peuvent être anciennes.</p> }
@@ -30,7 +28,7 @@
     @if (communeDataError()) { <p class="search-message" role="status">{{ communeDataError() }}</p> }
   </form>
   <label class="radius-control" for="search-radius">
-    Rayon autour de la localite
+    {{ t('radius') }}
     <select #radius id="search-radius" [value]="radiusKm()" [disabled]="loadingPlaces()" (change)="setRadius(radius.value)">
       <option value="3">3 km</option>
       <option value="5">5 km</option>
@@ -41,40 +39,42 @@
   </label>
 
   <section class="traveler-tools" aria-label="Outils de déplacement">
-    <button type="button" class="traveler-action" (click)="locateMe()">⌖ Où je suis ?</button>
-    <button type="button" class="traveler-action" [class.active]="walking()" (click)="toggleWalking()">{{ walking() ? '■ Arrêter ma balade' : '▶ Je me balade' }}</button>
-    <button type="button" class="traveler-action help-action" [attr.aria-expanded]="showHelpPlaces()" (click)="showHelpPlaces.set(!showHelpPlaces())">! Je suis perdu / mal à l’aise</button>
-    @if (currentPosition()) { <button type="button" class="traveler-action share-action" (click)="sharePosition()">Partager ma position</button> }
+    <button type="button" class="traveler-action" (click)="locateMe()">{{ t('locate') }}</button>
+    <button type="button" class="traveler-action" [class.active]="walking()" (click)="toggleWalking()">{{ walking() ? t('stopWalking') : t('walking') }}</button>
+    <button type="button" class="traveler-action help-action" [attr.aria-controls]="showHelpPlaces() ? 'traveler-help' : null" [attr.aria-expanded]="showHelpPlaces()" (click)="showHelpPlaces.set(!showHelpPlaces())">{{ t('help') }}</button>
+    @if (currentPosition()) { <button type="button" class="traveler-action share-action" (click)="sharePosition()">{{ t('share') }}</button> }
     <details class="traveler-settings">
-      <summary class="traveler-action">⚙ Réglages et langue</summary>
+      <summary class="traveler-action">⚙ {{ t('settings') }}</summary>
       <div class="settings-content">
-        <strong>Langue actuelle : français</strong>
-        <p>Les traductions anglaise, espagnole et arabe, dont l’affichage RTL, sont prévues pour un lot ultérieur.</p>
-        <p>La position n’est pas envoyée à notre API ni conservée en historique. Le fournisseur de carte reçoit les requêtes de tuiles correspondant à la zone affichée.</p>
+        <label for="explorer-language">{{ t('language') }}</label>
+        <select id="explorer-language" [value]="language()" (change)="setLanguage(languageInput.value)" #languageInput>
+          <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ar">العربية</option>
+        </select>
+        <p>{{ t('privacy') }}</p>
       </div>
     </details>
-    <p class="privacy-note" aria-live="polite">{{ locationMessage() || 'Position demandée seulement à ton action; aucun historique ni envoi à notre API. Le fond cartographique charge les tuiles de la zone affichée.' }}</p>
+    <p class="privacy-note" aria-live="polite">{{ locationMessage() || t('privacy') }}</p>
     @if (shareMessage()) { <p class="privacy-note" role="status">{{ shareMessage() }}</p> }
     @if (showHelpPlaces()) {
-      <div class="help-places" role="status">
-        <strong>Hébergements et services cartographiés</strong>
-        <p>OpenStreetMap peut être incomplet. Les horaires, l’ouverture, l’accessibilité et la présence actuelle de ces lieux ne sont pas vérifiés. Les distances sont calculées dans ton navigateur.</p>
+      <div id="traveler-help" class="help-places" role="region" [attr.aria-label]="t('helpTitle')">
+        <strong>{{ t('helpTitle') }}</strong>
+        <p>{{ t('helpCaveat') }}</p>
         @if (!selectedCity) {
-          <p>Recherche une ville pour charger les hébergements et services disponibles dans cette zone.</p>
+          <p>{{ t('helpSearchCity') }}</p>
         } @else if (!helpPositionCovered()) {
-          <p>Les lieux chargés sont autour de {{ selectedCity.name }} et ne couvrent pas ta position. Recherche une ville correspondant à ta zone pour afficher les points disponibles.</p>
+          <p>{{ tWith('helpOutside', selectedCity.name) }}</p>
         } @else if (helpPlaces().length) {
           <ul>@for (place of helpPlaces(); track place.id) {
             <li><a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ place.name }} · {{ place.category }} {{ helpPlaceDistance(place) }}</a></li>
           }</ul>
         } @else {
-          <p>Aucun hébergement ou service nommé n’est disponible dans les données chargées. Tu peux rechercher une autre ville ou consulter les services locaux.</p>
+          <p>{{ t('helpNone') }}</p>
         }
-        <p>Ces points sont des repères cartographiques, pas une garantie de refuge. En balade, une alerte peut afficher un signalement récemment publié dans le rayon de recherche choisi; son absence ne signifie pas qu’aucun incident ne s’est produit.</p>
+        <p>{{ t('helpWarning') }}</p>
         <div class="emergency-links">
-          <strong>Urgence immédiate au Maroc</strong>
-          <p><a href="tel:19">Police 19</a> · <a href="tel:15">Protection civile 15</a></p>
-          <small>Sources officielles vérifiées le 10/12/2026 : <a href="https://www.sante.gov.ma/urgences/Pages/default.aspx" target="_blank" rel="noopener noreferrer">Ministère de la Santé</a> et <a href="https://protectioncivile.ma/page-daccueil/" target="_blank" rel="noopener noreferrer">Direction Générale de la Protection Civile</a>.</small>
+          <strong>{{ t('emergency') }}</strong>
+          <p><a href="tel:19">{{ t('police') }}</a> · <a href="tel:15">{{ t('civilProtection') }}</a></p>
+          <small>{{ t('officialSources') }} <a href="https://www.sante.gov.ma/urgences/Pages/default.aspx" target="_blank" rel="noopener noreferrer">{{ t('healthMinistry') }}</a> · <a href="https://protectioncivile.ma/page-daccueil/" target="_blank" rel="noopener noreferrer">{{ t('civilProtectionAgency') }}</a>.</small>
         </div>
       </div>
     }
@@ -83,26 +83,26 @@
   @if (reportPlace(); as place) {
     <section class="report-compose" aria-labelledby="report-title">
       <div>
-        <p class="eyebrow">A signaler pres de {{ place.name }}</p>
-        <h2 id="report-title">Partager un incident recent</h2>
-        <p>Ton signalement restera prive jusqu'a sa verification. N'inclus ni nom, ni numero de telephone, ni autre information personnelle.</p>
+        <p class="eyebrow">{{ tWith('reportNear', place.name) }}</p>
+        <h2 id="report-title">{{ t('reportTitle') }}</h2>
+        <p>{{ t('reportPrivacy') }}</p>
       </div>
       <form class="report-form" (submit)="submitReport($event, category.value, description.value, happenedAt.value)">
-        <label for="report-category">Categorie</label>
+        <label for="report-category">{{ t('category') }}</label>
         <select #category id="report-category" required>
-          <option value="THEFT">Vol</option>
-          <option value="SCAM">Arnaque</option>
-          <option value="HARASSMENT">Harcelement</option>
-          <option value="OTHER">Autre incident</option>
+          <option value="THEFT">{{ t('theft') }}</option>
+          <option value="SCAM">{{ t('scam') }}</option>
+          <option value="HARASSMENT">{{ t('harassment') }}</option>
+          <option value="OTHER">{{ t('otherIncident') }}</option>
         </select>
-        <label for="report-date">Date de l'incident</label>
+        <label for="report-date">{{ t('incidentDate') }}</label>
         <input #happenedAt id="report-date" type="datetime-local" required />
-        <label for="report-description">Description factuelle (500 caracteres maximum)</label>
+        <label for="report-description">{{ t('description') }}</label>
         <textarea #description id="report-description" maxlength="500" rows="3" required></textarea>
         @if (reportError()) { <p class="report-error" role="alert">{{ reportError() }}</p> }
         <div class="report-actions">
           <button type="submit" [disabled]="reportSaving()">{{ reportSaving() ? 'Envoi...' : 'Envoyer pour verification' }}</button>
-          <button type="button" class="report-cancel" [disabled]="reportSaving()" (click)="cancelReport()">Annuler</button>
+          <button type="button" class="report-cancel" [disabled]="reportSaving()" (click)="cancelReport()">{{ t('cancel') }}</button>
         </div>
       </form>
     </section>
@@ -112,31 +112,31 @@
   <section class="explorer-layout" aria-label="Carte et lieux OpenStreetMap">
     <div class="explorer-map-column">
       <div class="map-preview explorer-map">
-        <app-morocco-map [selectedCity]="selectedCity" [places]="filteredPlaces()" [reports]="reports()" [currentPosition]="currentPosition()"></app-morocco-map>
-        <div class="map-caption"><span class="live-dot"></span> Fond OpenStreetMap · lieux issus des données OSM</div>
+        <app-morocco-map [selectedCity]="selectedCity" [places]="filteredPlaces()" [reports]="reports()" [currentPosition]="currentPosition()" [selectedPlaceId]="selectedPlaceId()" [language]="language()" (placeSelected)="selectPlace($event)"></app-morocco-map>
+        <div class="map-caption"><span class="live-dot"></span> {{ t('mapCaption') }}</div>
       </div>
       <div class="map-legend" aria-label="Légende des catégories de lieux">
-        <span><i class="legend-dot green-space"></i> Parc ou jardin</span>
-        <span><i class="legend-dot visitor-place"></i> Lieu touristique ou culturel</span>
-        <span><i class="legend-dot beach"></i> Plage</span>
-        <span><i class="legend-dot city-point"></i> Ville recherchée</span>
-        <span><i class="legend-dot safety-report"></i> Signalement récent publié</span>
+        <span><i class="legend-dot green-space"></i> {{ t('park') }}</span>
+        <span><i class="legend-dot visitor-place"></i> {{ t('attraction') }}</span>
+        <span><i class="legend-dot beach"></i> {{ t('beach') }}</span>
+        <span><i class="legend-dot city-point"></i> {{ t('cityPoint') }}</span>
+        <span><i class="legend-dot safety-report"></i> {{ t('recentReport') }}</span>
       </div>
     </div>
 
-    <aside class="places-panel" aria-live="polite">
+    <aside class="places-panel" [attr.aria-label]="t('nearby')">
       <div class="places-panel-heading">
         <div>
           <span class="source-label">OpenStreetMap · ODbL</span>
-          <h2>Lieux à proximité</h2>
+          <h2>{{ t('nearby') }}</h2>
         </div>
         @if (filteredPlaces().length > 0) {
-          <span class="place-count">{{ filteredPlaces().length }}</span>
+          <span class="place-count" aria-live="polite" aria-atomic="true">{{ filteredPlaces().length }}</span>
         }
       </div>
-      <p class="source-note">Ces catégories décrivent les données cartographiques. Elles ne signifient pas qu’un lieu est sûr ou recommandé.</p>
+      <p class="source-note">{{ t('sourceNote') }}</p>
       @if (walking() && reportsError()) {
-        <p class="walk-report-state" role="status">Les signalements publiés ne sont pas disponibles. Aucune alerte n’est affichée.</p>
+        <p class="walk-report-state" role="status">{{ t('reportsUnavailable') }}</p>
       }
       @if (currentWalkReport(); as walkItem) {
         <article class="walk-report-alert" role="status" aria-live="polite">
@@ -145,19 +145,19 @@
             <button type="button" class="walk-report-dismiss" (click)="dismissWalkReport(walkItem.report.id)" aria-label="Fermer ce signalement">×</button>
           </div>
           <p>{{ walkItem.report.placeName }} · {{ reportDateLabel(walkItem.report.happenedAt) }} · {{ formatDistance(walkItem.distanceMeters) }}</p>
-          <p>Ces informations reposent sur des témoignages subjectifs et ne constituent pas une garantie de sécurité. Ce signalement individuel a été publié après modération; il ne décrit pas le niveau de risque général du quartier.</p>
-          @if (reportsMayBeCapped()) { <small>La source peut limiter les résultats à 200 signalements.</small> }
-          <p class="urgent-links">Urgence immédiate : <a href="tel:19">Police 19</a> · <a href="tel:15">Protection civile 15</a></p>
+          <p>{{ t('alertDisclaimer') }}</p>
+          @if (reportsMayBeCapped()) { <small>{{ t('reportCap') }}</small> }
+          <p class="urgent-links">{{ t('urgentNow') }} <a href="tel:19">{{ t('police') }}</a> · <a href="tel:15">{{ t('civilProtection') }}</a></p>
         </article>
       }
       @if (selectedCity) {
-        <label class="place-search-label" for="place-search">Chercher un lieu ou une catégorie</label>
-        <input #placeSearch id="place-search" class="place-search" type="search" [value]="placeQuery()" (input)="placeQuery.set(placeSearch.value)" placeholder="Ex. musée, café, jardin…" />
+        <label class="place-search-label" for="place-search">{{ t('searchPlace') }}</label>
+        <input #placeSearch id="place-search" class="place-search" type="search" [value]="placeQuery()" (input)="placeQuery.set(placeSearch.value)" [placeholder]="language() === 'en' ? 'e.g. museum, cafe, garden…' : language() === 'es' ? 'Ej. museo, café, jardín…' : language() === 'ar' ? 'مثال: متحف، مقهى، حديقة…' : 'Ex. musée, café, jardin…'" />
         <div class="place-filters" role="group" aria-label="Filtrer les lieux par catégorie">
-          <button type="button" [class.active]="selectedFilter() === 'ALL'" (click)="setFilter('ALL')">Tout <span>{{ placeCounts().ALL }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'GREEN'" (click)="setFilter('GREEN')">Espaces verts <span>{{ placeCounts().GREEN }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">Culture, hébergements et services <span>{{ placeCounts().VISITOR }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'BEACH'" (click)="setFilter('BEACH')">Plages <span>{{ placeCounts().BEACH }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'ALL'" [attr.aria-pressed]="selectedFilter() === 'ALL'" (click)="setFilter('ALL')">{{ t('all') }} <span>{{ placeCounts().ALL }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'GREEN'" [attr.aria-pressed]="selectedFilter() === 'GREEN'" (click)="setFilter('GREEN')">{{ t('green') }} <span>{{ placeCounts().GREEN }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'VISITOR'" [attr.aria-pressed]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">{{ t('visitor') }} <span>{{ placeCounts().VISITOR }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'BEACH'" [attr.aria-pressed]="selectedFilter() === 'BEACH'" (click)="setFilter('BEACH')">{{ t('beach') }} <span>{{ placeCounts().BEACH }}</span></button>
         </div>
       }
       @if (places().length >= 500) {
@@ -166,7 +166,7 @@
       @if (reportsError()) { <p class="places-state places-error" role="status">{{ reportsError() }}</p> }
 
       @if (!selectedCity) {
-        <p class="places-state">Recherche une ville pour afficher les lieux répertoriés autour d’elle.</p>
+        <p class="places-state">{{ t('noCity') }}</p>
       }
       @if (loadingPlaces()) {
         <p class="places-state">Recherche des lieux OpenStreetMap…</p>
@@ -183,15 +183,16 @@
       @if (filteredPlaces().length > 0) {
         <ul class="places-list">
           @for (place of filteredPlaces(); track place.id) {
-            <li>
-              <a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">
+            <li [class.place-selected]="selectedPlaceId() === place.id">
+              <button type="button" class="place-focus-button" [attr.aria-label]="t('selectMap') + ': ' + place.name" [attr.aria-pressed]="selectedPlaceId() === place.id" (click)="selectPlace(place.id)">
                 <i class="legend-dot" [class.green-space]="place.kind === 'green-space'" [class.visitor-place]="place.kind === 'visitor-place'" [class.beach]="place.kind === 'beach'"></i>
                 <span class="place-copy">
                   <strong>{{ place.name }}</strong>
                   <small>{{ place.category }} · {{ place.sourceLabel }}</small>
                 </span>
-                <span class="place-open" aria-hidden="true">↗</span>
-              </a>
+                <span class="place-open" aria-hidden="true">⌖</span>
+              </button>
+              <a class="place-source-link" [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ t('osmCard') }} <span aria-hidden="true">↗</span></a>
               @if (place.backendPlaceId) {
                 <button type="button" class="report-place-button" (click)="startReport(place)">Signaler un incident recemment survenu ici</button>
               }

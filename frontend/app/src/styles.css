@@ -123,12 +123,13 @@ footer { display: flex; justify-content: space-between; padding: 21px max(6vw, 2
   app-root.explorer-active footer { display: none; }
   .content-page.explorer-page { position: relative; display: block; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; max-width: none; margin: 0; padding: 0; overflow: hidden; }
   .explorer-page > .eyebrow, .explorer-page > h1, .explorer-page > .page-intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .explorer-page .explorer-search { position: absolute; z-index: 600; top: 10px; left: 10px; right: 10px; width: auto; min-width: 0; max-width: none; margin: 0; padding: 10px; border: 1px solid #dfe6dc; border-radius: 14px; background: #fffffff2; box-shadow: 0 8px 26px #22443620; }
+  .explorer-page .explorer-search { position: absolute; z-index: 600; top: 10px; left: 10px; right: 10px; width: auto; min-width: 0; max-width: none; box-sizing: border-box; overflow: hidden; margin: 0; padding: 10px; border: 1px solid #dfe6dc; border-radius: 14px; background: #fffffff2; box-shadow: 0 8px 26px #22443620; }
   .explorer-page .explorer-search label { margin-bottom: 4px; font-size: 11px; }
   .explorer-page .explorer-search .region-filter { margin-bottom: 5px; padding: 7px 9px; }
   .explorer-page .explorer-search .search-row { width: 100%; min-width: 0; padding: 3px; }
-  .explorer-page .explorer-search .search-row input { width: 0; min-width: 0; flex: 1 1 0; padding: 9px; font-size: 13px; }
-  .explorer-page .explorer-search .search-row button { flex: 0 0 auto; padding: 9px 11px; white-space: nowrap; }
+  .explorer-page .explorer-search .search-row { display: grid; grid-template-columns: minmax(0, 1fr) 88px; box-sizing: border-box; }
+  .explorer-page .explorer-search .search-row input { width: 100%; min-width: 0; flex: initial; padding: 9px; font-size: 13px; }
+  .explorer-page .explorer-search .search-row button { width: 100%; min-width: 0; max-width: 100%; padding: 9px 4px; overflow: hidden; font-size: 11px; white-space: nowrap; }
   .explorer-page .explorer-search .search-message { min-height: 0; margin-top: 5px; font-size: 10px; }
   .explorer-page .commune-attribution { display: none; }
   .explorer-page .radius-control { position: absolute; z-index: 600; top: 205px; left: 15px; margin: 0; padding: 4px 8px; border-radius: 8px; background: #fffffff2; font-size: 10px; }
@@ -152,6 +153,17 @@ footer { display: flex; justify-content: space-between; padding: 21px max(6vw, 2
   .explorer-page .place-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
   .explorer-page .place-filters button { flex: 0 0 auto; }
   .explorer-page .places-list { margin-top: 6px; }
+.place-focus-button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 11px 5px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.place-focus-button:hover, .place-selected .place-focus-button { background: #f0f5ef; }
+.place-selected .place-copy strong { color: var(--green); }
+.place-source-link { display: inline-flex; gap: 5px; margin: 0 0 6px 25px; color: #647a70; font-size: 10px; text-decoration: underline; }
+.place-focus-button:focus-visible, .place-source-link:focus-visible, .report-place-button:focus-visible { outline: 3px solid #196ca1; outline-offset: 2px; }
+[dir="rtl"] .place-focus-button { text-align: right; }
+[dir="rtl"] .place-source-link { margin-right: 25px; margin-left: 0; }
+[dir="rtl"] .traveler-tools, [dir="rtl"] .places-panel { direction: rtl; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 3px solid #176a9b; outline-offset: 3px; }
+app-morocco-map path:focus-visible { outline: 0; stroke: #173a35; stroke-width: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
   .explorer-page .report-compose { position: absolute; z-index: 700; inset: 10px; max-height: calc(100% - 20px); overflow-y: auto; padding: 17px; }
 }
 

@@ -4,7 +4,7 @@ Projet d'apprentissage : créer une carte interactive pour aider les voyageurs �
 
 ## État du projet
 
-Priorité actuelle : Lot 1 — expérience mobile du voyageur. Explorer propose une carte mobile plein écran, la recherche de lieux OSM, les outils de position/balade locaux, une alerte individuelle basée sur un signalement récemment publié, l’aide OSM et l’état hors ligne. Les numéros 19 (Police) et 15 (Protection civile) sont sourcés dans l’interface. Le lot reste à vérifier visuellement et fonctionnellement avant clôture. État détaillé dans [docs/SPRINTS.md](docs/SPRINTS.md) et le [brief pour Claude](docs/CLAUDE-HANDOFF.md).
+Priorité actuelle : Lot 2 — refonte de l’explorateur, synchronisation carte/liste, accessibilité et langues. La sélection des lieux est synchronisée; repères activables au clavier; le parcours principal, l’aide, les urgences et le formulaire de signalement sont disponibles en français, anglais, espagnol et arabe (RTL). La préférence est mémorisée sur l’appareil. Il reste à traduire les états secondaires, puis à finir la revue visuelle et accessibilité. Voir [docs/SPRINTS.md](docs/SPRINTS.md) et le [brief pour Claude](docs/CLAUDE-HANDOFF.md).
 
 ## Pile technique visée
 
