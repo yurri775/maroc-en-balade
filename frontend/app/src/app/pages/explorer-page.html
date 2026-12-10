@@ -39,6 +39,27 @@
     </select>
   </label>
 
+  <section class="traveler-tools" aria-label="Outils de déplacement">
+    <button type="button" class="traveler-action" (click)="locateMe()">⌖ Où je suis ?</button>
+    <button type="button" class="traveler-action" [class.active]="walking()" (click)="toggleWalking()">{{ walking() ? '■ Arrêter ma balade' : '▶ Je me balade' }}</button>
+    <button type="button" class="traveler-action help-action" [attr.aria-expanded]="showHelpPlaces()" (click)="showHelpPlaces.set(!showHelpPlaces())">! Je suis perdu / mal à l’aise</button>
+    <p class="privacy-note" aria-live="polite">{{ locationMessage() || 'La position est demandée uniquement à ton action et reste sur cet appareil.' }}</p>
+    @if (showHelpPlaces()) {
+      <div class="help-places" role="status">
+        <strong>Lieux de repli à proximité</strong>
+        <p>Les lieux ci-dessous sont des points cartographiques OSM autour de la ville recherchée. Leur ouverture, leur accessibilité et leur présence actuelle ne sont pas vérifiées.</p>
+        @if (helpPlaces().length) {
+          <ul>@for (place of helpPlaces(); track place.id) {
+            <li><a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ place.name }} · {{ place.category }}</a></li>
+          }</ul>
+        } @else {
+          <p>Aucun hébergement OSM n’est disponible pour cette recherche. Recherche une autre ville ou consulte les services locaux.</p>
+        }
+        <p>Les alertes de signalements proches et les numéros d’urgence vérifiés ne sont pas encore disponibles.</p>
+      </div>
+    }
+  </section>
+
   @if (reportPlace(); as place) {
     <section class="report-compose" aria-labelledby="report-title">
       <div>
@@ -71,7 +92,7 @@
   <section class="explorer-layout" aria-label="Carte et lieux OpenStreetMap">
     <div class="explorer-map-column">
       <div class="map-preview explorer-map">
-        <app-morocco-map [selectedCity]="selectedCity" [places]="filteredPlaces()" [reports]="reports()"></app-morocco-map>
+        <app-morocco-map [selectedCity]="selectedCity" [places]="filteredPlaces()" [reports]="reports()" [currentPosition]="currentPosition()"></app-morocco-map>
         <div class="map-caption"><span class="live-dot"></span> Fond OpenStreetMap · lieux issus des données OSM</div>
       </div>
       <div class="map-legend" aria-label="Légende des catégories de lieux">

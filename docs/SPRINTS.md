@@ -1,6 +1,22 @@
 # Parcours des sprints
 
-Sprints prévus sur deux semaines, à adapter selon le temps disponible. Chaque sprint doit produire un résultat visible et inclure un temps d'apprentissage.
+## Priorité produit actualisée — 10 décembre 2026
+
+La feuille « Master Product & Engineering Prompt » fournie par la propriétaire du projet remplace l’ordre des prochains sprints ci-dessous. Travailler un lot à la fois, sans démarrer les limites administratives avant l’expérience mobile.
+
+| Lot | Priorité | État |
+|---|---|---|
+| 1 | Expérience voyageur mobile : carte, position locale, balade, aide et lieux de repli OSM | En cours — première tranche codée, revue visuelle et vérifications à finir |
+| 2 | Refonte visuelle, liste synchronisée, accessibilité et langues | À faire |
+| 3 | Signalements géolocalisés, agrégation prudente et transparence | À faire — dépend d’un modèle protégeant les contributeurs |
+| 4 | Modération, contestation, retrait et journal d’audit | À faire |
+| 5 | Tests, CI, sécurité et fiabilité | À faire |
+| 6 | Performance, cache et mode réseau dégradé | À faire |
+| 7 | Finition produit et préparation d’un pilote | À faire |
+
+Les sprints historiques ci-dessous documentent l’apprentissage déjà réalisé. Leur ancien ordre futur (notamment les limites administratives) est remplacé par ces lots.
+
+Sprints prévus sur deux semaines, à adapter selon le temps disponible. Chaque sprint doit produire un résultat visible et inclure un temps d'apprentissage. Le plan complet à transmettre à un autre assistant de développement, avec le contexte actuel et les critères de fin, est dans [CLAUDE-HANDOFF.md](CLAUDE-HANDOFF.md).
 
 ## Tableau de suivi
 
@@ -19,11 +35,15 @@ Sprints prévus sur deux semaines, à adapter selon le temps disponible. Chaque 
 | 11 | PostGIS et import national OSM | Terminé | 8 150 lieux du Maroc importés et recherchés par proximité |
 | 12 | Intégration frontend/backend | À vérifier | Angular charge les lieux PostgreSQL et les combine avec OSM |
 | 13 | Contributions et modération | En cours | Soumission, file privée de revue et publication protégée |
-| 14 | Modération et confiance | À faire | Confirmation, contestation et retrait |
-| 15 | Comptes et protection des données | À faire | Contributions rattachées à un compte |
-| 16 | Docker | À faire | Environnement local reproductible |
-| 17 | Qualité et mobile | À faire | Parcours adaptés aux téléphones |
-| 18 | Mise en ligne | À faire | Prototype déployé et documenté |
+| 14 | Régions et limites administratives | À faire | Afficher les limites des régions et communes |
+| 15 | Modération et confiance | À faire | Retrait, contestation, expiration et transparence |
+| 16 | Identité et protection des données | À faire | Décider si des comptes sont nécessaires et minimiser les données |
+| 17 | Qualité et actualisation des données | À faire | Imports reproductibles, provenance et dédoublonnage |
+| 18 | Docker | À faire | Environnement local reproductible |
+| 19 | Qualité, mobile et accessibilité | À faire | Parcours fiables sur téléphone et clavier |
+| 20 | Vérifications automatisées et intégration continue | À faire | Vérifier les changements avant leur livraison |
+| 21 | Sécurité et préparation du déploiement | À faire | Configuration de production sûre et sauvegardable |
+| 22 | Pilote et exploitation | À faire | Prototype documenté, observé et prêt pour des retours utilisateurs |
 
 ## Sprint 1 — Préparer l'atelier
 
@@ -37,7 +57,7 @@ Poser les fondations du projet et garder une trace claire des décisions avant d
 - [x] Rédiger la description et les principes du projet.
 - [x] Écrire le parcours prévisionnel des sprints.
 - [x] Initialiser le dépôt Git.
-- [ ] Faire le premier commit.
+- [x] Faire le premier commit.
 
 ### Critère de fin
 
@@ -93,7 +113,7 @@ La page Angular s'affiche et la recherche simulée met à jour son message sans 
 - `npm run build` compile le projet.
 - Le serveur de développement est lancé dans Kali sous WSL sur `http://localhost:4200`.
 
-Le premier commit Git reste à faire après configuration du nom et du courriel d'auteur sur la machine.
+Le dépôt a reçu son premier commit. Le travail a depuis été publié sur GitHub; voir le dernier commit de la branche `main` pour l'état courant.
 
 ## Sprint 4 — Angular : données et navigation
 

@@ -83,6 +83,24 @@ footer { display: flex; justify-content: space-between; padding: 21px max(6vw, 2
   footer { padding: 18px; gap: 12px; font-size: 10px; }
 }
 
+.traveler-tools { display: grid; grid-template-columns: repeat(3, max-content); align-items: center; gap: 8px; margin: 0 0 18px; }
+.traveler-action { min-height: 42px; padding: 10px 14px; border: 1px solid #dce5dc; border-radius: 999px; background: #fff; color: #284b3d; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.traveler-action:hover, .traveler-action.active { border-color: #34775b; background: #eaf3ec; }
+.help-action { color: #815632; }
+.privacy-note { grid-column: 1 / -1; margin: 0; color: #74837a; font-size: 11px; }
+.help-places { grid-column: 1 / -1; padding: 15px; border: 1px solid #e8dfce; border-radius: 12px; background: #fffaf0; color: #604e38; font-size: 12px; line-height: 1.55; }
+.help-places p { margin: 6px 0; }
+.help-places ul { margin: 8px 0; padding-left: 20px; }
+.help-places a { text-decoration: underline; }
+@media (max-width: 600px) {
+  .traveler-tools { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .traveler-action { min-height: 46px; padding: 10px; font-size: 11px; }
+  .help-action { grid-column: 1 / -1; }
+  .privacy-note { font-size: 10px; line-height: 1.45; }
+  .explorer-map { height: min(54vh, 470px); min-height: 340px; border-radius: 16px; }
+  .places-panel { max-height: none; padding: 16px; }
+}
+
 .main-nav { display: flex; align-items: center; gap: 25px; margin-left: auto; margin-right: 28px; }
 .main-nav a { color: #647a70; font-size: 13px; font-weight: 600; }
 .main-nav a:hover, .main-nav a.active { color: var(--green); }

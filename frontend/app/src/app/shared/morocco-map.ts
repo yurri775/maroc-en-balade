@@ -25,11 +25,13 @@ export class MoroccoMapComponent implements AfterViewInit, OnChanges, OnDestroy 
   @Input() selectedCity: MoroccanCity | undefined;
   @Input() places: OsmPlace[] = [];
   @Input() reports: PublishedSafetyReport[] = [];
+  @Input() currentPosition: [number, number] | null = null;
   @ViewChild('mapElement') private mapElement!: ElementRef<HTMLDivElement>;
   private map?: L.Map;
   private cityMarker?: L.CircleMarker;
   private placeMarkers: L.CircleMarker[] = [];
   private reportMarkers: L.CircleMarker[] = [];
+  private userMarker?: L.CircleMarker;
 
   ngAfterViewInit(): void {
     this.map = L.map(this.mapElement.nativeElement, {
@@ -55,6 +57,7 @@ export class MoroccoMapComponent implements AfterViewInit, OnChanges, OnDestroy 
 
     this.showPlaces();
     this.showReports();
+    this.showCurrentPosition();
     window.setTimeout(() => this.map?.invalidateSize(), 100);
   }
 
@@ -68,6 +71,17 @@ export class MoroccoMapComponent implements AfterViewInit, OnChanges, OnDestroy 
     }
     if (changes['places'] && this.map) this.showPlaces();
     if (changes['reports'] && this.map) this.showReports();
+    if (changes['currentPosition'] && this.map) this.showCurrentPosition();
+  }
+
+  private showCurrentPosition(): void {
+    this.userMarker?.remove();
+    this.userMarker = undefined;
+    if (!this.map || !this.currentPosition) return;
+    this.userMarker = L.circleMarker(this.currentPosition, {
+      radius: 9, color: '#ffffff', weight: 3, fillColor: '#1469a8', fillOpacity: 1,
+    }).bindPopup('Ta position · visible uniquement sur cet appareil').addTo(this.map);
+    this.map.panTo(this.currentPosition, { animate: true });
   }
 
   private focusCity(city: MoroccanCity, animate: boolean): void {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BackendPlaceService } from '../data/backend-place.service';
 import { MoroccanCity, findMoroccanCity } from '../data/morocco-cities';
@@ -17,7 +17,7 @@ type PlaceFilter = 'ALL' | 'GREEN' | 'VISITOR' | 'BEACH';
   templateUrl: './explorer-page.html',
   styleUrl: './explorer-page.css',
 })
-export class ExplorerPage implements OnInit {
+export class ExplorerPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly placeService = inject(OpenStreetMapPlaceService);
   private readonly backendPlaceService = inject(BackendPlaceService);
@@ -53,6 +53,9 @@ export class ExplorerPage implements OnInit {
       return place.kind === 'visitor-place';
     });
   });
+  readonly helpPlaces = computed(() => this.filteredPlaces()
+    .filter((place) => /héberg|heberg|hôtel|hotel/i.test(place.category))
+    .slice(0, 5));
   readonly placeCounts = computed(() => {
     const places = this.places();
     return {
@@ -72,6 +75,57 @@ export class ExplorerPage implements OnInit {
   readonly placesError = signal('');
   readonly communeDataError = signal('');
   readonly communesLoading = signal(true);
+  readonly currentPosition = signal<[number, number] | null>(null);
+  readonly locationMessage = signal('');
+  readonly walking = signal(false);
+  readonly showHelpPlaces = signal(false);
+  private watchId: number | null = null;
+
+  locateMe(): void {
+    if (!navigator.geolocation) {
+      this.locationMessage.set('La géolocalisation n’est pas disponible dans ce navigateur. Recherche une ville manuellement.');
+      return;
+    }
+    this.locationMessage.set('Demande de position en cours. Elle reste sur cet appareil.');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        this.currentPosition.set([coords.latitude, coords.longitude]);
+        this.locationMessage.set('Position affichée sur la carte. Elle n’est pas envoyée au serveur.');
+      },
+      (error) => this.locationMessage.set(error.code === error.PERMISSION_DENIED
+        ? 'Accès à la position refusé. Recherche une ville manuellement.'
+        : 'Position indisponible. Réessaie ou recherche une ville manuellement.'),
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 30_000 },
+    );
+  }
+
+  toggleWalking(): void {
+    if (this.watchId !== null) {
+      navigator.geolocation.clearWatch(this.watchId);
+      this.watchId = null;
+      this.walking.set(false);
+      this.locationMessage.set('Balade arrêtée. Aucune trace n’a été conservée.');
+      return;
+    }
+    if (!navigator.geolocation) {
+      this.locationMessage.set('La géolocalisation n’est pas disponible. Recherche une ville manuellement.');
+      return;
+    }
+    this.walking.set(true);
+    this.locationMessage.set('Balade active sur cet appareil. Aucun historique ni alerte de sécurité n’est disponible.');
+    this.watchId = navigator.geolocation.watchPosition(
+      ({ coords }) => this.currentPosition.set([coords.latitude, coords.longitude]),
+      () => {
+        this.locationMessage.set('Position perdue ou accès refusé. La balade est arrêtée.');
+        this.toggleWalking();
+      },
+      { enableHighAccuracy: false, maximumAge: 10_000, timeout: 15_000 },
+    );
+  }
+
+  ngOnDestroy(): void {
+    if (this.watchId !== null) navigator.geolocation?.clearWatch(this.watchId);
+  }
 
   ngOnInit(): void {
     void this.loadCommunes();

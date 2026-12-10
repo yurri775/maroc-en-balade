@@ -4,7 +4,7 @@ Projet d'apprentissage : créer une carte interactive pour aider les voyageurs �
 
 ## État du projet
 
-Sprint 12 en cours — Explorer combine les lieux de PostgreSQL avec les résultats OpenStreetMap ; vérification visuelle de la carte à faire.
+Sprint 12 à vérifier visuellement, Sprint 13 en cours. Explorer combine les lieux PostgreSQL et OpenStreetMap, et propose une recherche par région et commune parmi les 1 503 communes du Maroc. Le détail des sprints et le brief prêt à transmettre à Claude sont dans [docs/CLAUDE-HANDOFF.md](docs/CLAUDE-HANDOFF.md).
 
 ## Pile technique visée
 
