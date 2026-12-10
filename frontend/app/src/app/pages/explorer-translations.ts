@@ -31,6 +31,11 @@ export const EXPLORER_TEXT: Record<ExplorerLanguage, Record<string, string>> = {
   },
 };
 
+Object.assign(EXPLORER_TEXT.fr, { resultCount: 'Résultats affichés : {count}.' });
+Object.assign(EXPLORER_TEXT.en, { resultCount: 'Results shown: {count}.' });
+Object.assign(EXPLORER_TEXT.es, { resultCount: 'Resultados mostrados: {count}.' });
+Object.assign(EXPLORER_TEXT.ar, { resultCount: 'النتائج المعروضة: {count}.' });
+
 Object.assign(EXPLORER_TEXT.fr, {
   helpTitle: 'Hébergements et services cartographiés', helpCaveat: 'OpenStreetMap peut être incomplet. Les horaires, l’ouverture, l’accessibilité et la présence actuelle ne sont pas vérifiés. Les distances sont calculées dans ton navigateur.', helpSearchCity: 'Recherche une ville pour charger les hébergements et services de cette zone.', helpOutside: 'Les lieux chargés sont autour de {city} et ne couvrent pas ta position. Recherche une ville correspondant à ta zone.', helpNone: 'Aucun hébergement ou service nommé dans les données chargées. Essaie une autre ville ou consulte les services locaux.', helpWarning: 'Ces repères ne garantissent pas un refuge. Une alerte peut montrer un signalement récemment publié dans le rayon choisi; son absence ne signifie pas qu’aucun incident ne s’est produit.', emergency: 'Urgence immédiate au Maroc', police: 'Police 19', civilProtection: 'Protection civile 15', officialSources: 'Sources officielles vérifiées le 10/12/2026 :', healthMinistry: 'Ministère de la Santé', civilProtectionAgency: 'Direction Générale de la Protection Civile', reportNear: 'À signaler près de {place}', reportTitle: 'Partager un incident récent', reportPrivacy: 'Ton signalement restera privé jusqu’à sa vérification. N’inclus aucune information personnelle.', category: 'Catégorie', theft: 'Vol', scam: 'Arnaque', harassment: 'Harcèlement', otherIncident: 'Autre incident', incidentDate: 'Date de l’incident', description: 'Description factuelle (500 caractères maximum)', cancel: 'Annuler', mapCaption: 'Fond OpenStreetMap · lieux issus des données OSM', legend: 'Légende des catégories de lieux', park: 'Parc ou jardin', attraction: 'Lieu touristique ou culturel', cityPoint: 'Ville recherchée', recentReport: 'Signalement récent publié', mapPlaces: 'Carte et lieux OpenStreetMap',
 });

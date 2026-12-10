@@ -242,6 +242,10 @@ export class ExplorerPage implements OnInit, OnDestroy {
     return this.t('visitor');
   }
 
+  resultsCountLabel(): string {
+    return this.t('resultCount').replace('{count}', String(this.filteredPlaces().length));
+  }
+
   selectPlace(id: string): void {
     this.selectedPlaceId.set(id);
   }

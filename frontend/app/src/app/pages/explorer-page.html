@@ -132,7 +132,7 @@
           <h2>{{ t('nearby') }}</h2>
         </div>
         @if (filteredPlaces().length > 0) {
-          <span class="place-count" aria-live="polite" aria-atomic="true">{{ filteredPlaces().length }}</span>
+      <span class="place-count" aria-hidden="true">{{ filteredPlaces().length }}</span>
         }
       </div>
       <p class="source-note">{{ t('sourceNote') }}</p>
@@ -170,13 +170,16 @@
         <p class="places-state">{{ t('noCity') }}</p>
       }
       @if (loadingPlaces()) {
-        <p class="places-state">{{ t('placesLoading') }}</p>
+        <p class="places-state" role="status" aria-live="polite" aria-atomic="true">{{ t('placesLoading') }}</p>
       }
       @if (placesError()) {
         <div class="places-state places-error">
           <p>{{ placesError() }}</p>
           <button type="button" class="retry-button" [disabled]="loadingPlaces()" (click)="retryPlaces()">{{ t('retry') }}</button>
         </div>
+      }
+      @if (selectedCity && !loadingPlaces() && !placesError()) {
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ resultsCountLabel() }}</p>
       }
       @if (selectedCity && !loadingPlaces() && !placesError() && filteredPlaces().length === 0) {
         <p class="places-state">{{ places().length === 0 ? tWith('emptyPlaces', selectedCity.name) : t('emptyFilter') }}</p>
