@@ -12,7 +12,11 @@ Règles impératives : aucune zone « verte » indiquant la sécurité, aucun sc
 
 ### État du Lot 1
 
-Une première tranche est en cours dans Explorer : demande de position déclenchée par l’utilisateur, suivi temporaire avec arrêt explicite, position dessinée localement, et panneau d’aide qui réutilise les lieux OSM présents en les présentant comme des points cartographiés sans garantie. Aucune alerte de marche n’est simulée. La validation visuelle mobile/desktop reste à faire; la cible de tests Angular n’est pas configurée. Terminer l’audit, vérifier les états navigateur, compléter les critères du Lot 1, puis actualiser ce brief. Ne pas pousser ni déployer sans autorisation explicite.
+Le travail local en cours ajoute à Explorer une carte plein écran sur mobile, la recherche de lieux par nom/catégorie, une demande de position sur action, un suivi de balade local avec arrêt, le partage explicite d’un lien, un état hors ligne, l’accès aux réglages/langue et des lieux OSM (hébergements, cafés, pharmacies, police, gares). Les distances d’aide sont calculées dans le navigateur; la coordonnée GPS n’est pas envoyée à notre API. L’affichage prévient que les tuiles peuvent révéler une zone au fournisseur cartographique et qu’aucun lieu OSM ne garantit l’ouverture ou l’accès.
+
+Vérifications : build Angular réussi; captures Edge inspectées en 390×844 et 1440×900; états hors ligne, position simulée, arrêt de suivi et distance locale vérifiés dans le navigateur. API `/api/health` et recherche PostGIS autour de Marrakech ont répondu 200 avec PostgreSQL démarré. L’autorisation GPS réelle est refusée par Edge dans cet environnement; le message de repli vers la recherche manuelle a été vérifié. Le script `npm test` ne peut pas s’exécuter car aucune cible de test Angular n’est déclarée; aucun fichier de test frontend n’existe. Le build garde l’avertissement CommonJS de Leaflet.
+
+Le Lot 1 reste **en cours**. Une alerte individuelle s’affiche pendant la balade pour un signalement récemment publié et modéré, si celui-ci se trouve dans le rayon de recherche choisi; elle rappelle le caractère subjectif du témoignage et ne qualifie pas le quartier. L’interface donne Police 19 et Protection civile 15 avec des liens vers les sources officielles, vérifiées le 10/12/2026. Vérifier l’alerte avec un signalement synthétique en environnement de développement et refaire les captures mobile/desktop avant de clôturer. Les traductions et le RTL sont prévus au Lot 2. À la dernière vérification, `main` est au commit `47c1e87`; les changements décrits ici sont locaux et non publiés. Ne pas pousser ni déployer sans autorisation explicite.
 
 ## 1. Le projet
 
@@ -23,7 +27,7 @@ Les lieux touristiques, espaces verts et plages ne sont pas des évaluations de 
 ## 2. État de départ constaté
 
 - Dépôt GitHub : `https://github.com/yurri775/maroc-en-balade`, branche `main`.
-- Dernier commit de référence : `ee99103` — `Add nationwide commune search`.
+- Dernier commit publié de référence : `47c1e87` — `Start mobile traveler experience`.
 - Pile actuelle : Angular 22 et TypeScript, Leaflet, Java 21 et Spring Boot, PostgreSQL avec PostGIS.
 - Frontend : accueil, explorateur, carte interactive, filtres de lieux, pages de signalement et de modération.
 - Données de lieux : pipeline national OpenStreetMap/Geofabrik; la dernière importation documentée contient 8 150 lieux nommés OSM. Overpass complète les résultats à la demande. Les réponses PostgreSQL sont filtrées géographiquement.
@@ -34,7 +38,7 @@ Les lieux touristiques, espaces verts et plages ne sont pas des évaluations de 
 
 ### État officiel des sprints
 
-Les Sprints 1 à 11 sont marqués terminés dans `docs/SPRINTS.md`. Le Sprint 12 est **à vérifier visuellement** : l'intégration frontend/backend existe, mais il faut confirmer que les marqueurs et listes fonctionnent dans l'application. Le Sprint 13, contributions et modération, est **en cours**. La recherche par région/commune est déjà livrée; son chantier suivant est l'affichage des limites administratives au Sprint 14.
+Les sprints historiques restent documentés plus bas. Le Master Product & Engineering Prompt les réordonne : terminer le Lot 1 avant de passer au Lot 2; les limites administratives ne sont plus la prochaine priorité.
 
 ## 3. Règles à respecter pendant toute l'évolution
 

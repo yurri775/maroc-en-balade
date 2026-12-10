@@ -92,13 +92,67 @@ footer { display: flex; justify-content: space-between; padding: 21px max(6vw, 2
 .help-places p { margin: 6px 0; }
 .help-places ul { margin: 8px 0; padding-left: 20px; }
 .help-places a { text-decoration: underline; }
+.traveler-settings { position: relative; }
+.traveler-settings summary { display: block; list-style: none; }
+.traveler-settings summary::-webkit-details-marker { display: none; }
+.settings-content { position: absolute; z-index: 20; bottom: calc(100% + 6px); left: 0; width: min(340px, 85vw); max-height: 34dvh; overflow-y: auto; padding: 14px; border: 1px solid #dfe6dc; border-radius: 12px; background: #fff; box-shadow: 0 8px 26px #173a3526; color: #53675b; font-size: 11px; line-height: 1.5; }
+.settings-content p { margin: 6px 0 0; }
+.offline-message { margin: 7px 3px 0; color: #885d35; font-size: 11px; line-height: 1.4; }
+.place-search-label { display: block; margin: 10px 0 5px; color: #53675b; font-size: 11px; font-weight: 700; }
+.place-search { display: block; width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #dfe7df; border-radius: 9px; background: #fff; color: #33443c; font: inherit; font-size: 12px; }
 @media (max-width: 600px) {
   .traveler-tools { grid-template-columns: 1fr 1fr; gap: 8px; }
   .traveler-action { min-height: 46px; padding: 10px; font-size: 11px; }
   .help-action { grid-column: 1 / -1; }
+  .share-action { grid-column: 1 / -1; }
+  .traveler-settings { grid-column: 1 / -1; }
+  .traveler-settings summary { width: 100%; }
   .privacy-note { font-size: 10px; line-height: 1.45; }
   .explorer-map { height: min(54vh, 470px); min-height: 340px; border-radius: 16px; }
   .places-panel { max-height: none; padding: 16px; }
+}
+
+@media (max-width: 600px) {
+  app-root.explorer-active { display: flex; flex-direction: column; width: 100%; height: 100dvh; overflow: hidden; }
+  app-root.explorer-active app-explorer-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
+  app-root.explorer-active .topbar { flex: 0 0 56px; height: 56px; padding: 0 12px; }
+  app-root.explorer-active .brand { gap: 7px; font-size: 13px; white-space: nowrap; }
+  app-root.explorer-active .brand-mark { width: 31px; height: 31px; }
+  app-root.explorer-active .main-nav { margin: 0 0 0 auto; }
+  app-root.explorer-active .main-nav a:not(.active), app-root.explorer-active .prototype-badge { display: none; }
+  app-root.explorer-active footer { display: none; }
+  .content-page.explorer-page { position: relative; display: block; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; max-width: none; margin: 0; padding: 0; overflow: hidden; }
+  .explorer-page > .eyebrow, .explorer-page > h1, .explorer-page > .page-intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .explorer-page .explorer-search { position: absolute; z-index: 600; top: 10px; left: 10px; right: 10px; width: auto; min-width: 0; max-width: none; margin: 0; padding: 10px; border: 1px solid #dfe6dc; border-radius: 14px; background: #fffffff2; box-shadow: 0 8px 26px #22443620; }
+  .explorer-page .explorer-search label { margin-bottom: 4px; font-size: 11px; }
+  .explorer-page .explorer-search .region-filter { margin-bottom: 5px; padding: 7px 9px; }
+  .explorer-page .explorer-search .search-row { width: 100%; min-width: 0; padding: 3px; }
+  .explorer-page .explorer-search .search-row input { width: 0; min-width: 0; flex: 1 1 0; padding: 9px; font-size: 13px; }
+  .explorer-page .explorer-search .search-row button { flex: 0 0 auto; padding: 9px 11px; white-space: nowrap; }
+  .explorer-page .explorer-search .search-message { min-height: 0; margin-top: 5px; font-size: 10px; }
+  .explorer-page .commune-attribution { display: none; }
+  .explorer-page .radius-control { position: absolute; z-index: 600; top: 205px; left: 15px; margin: 0; padding: 4px 8px; border-radius: 8px; background: #fffffff2; font-size: 10px; }
+  .explorer-page .radius-control select { min-width: 0; padding: 4px; font-size: 10px; }
+  .explorer-page .traveler-tools { position: absolute; z-index: 600; right: 12px; bottom: calc(34% + 8px); left: 12px; grid-template-columns: 1fr 1fr; margin: 0; padding: 8px; border-radius: 15px; background: #fffffff0; box-shadow: 0 5px 20px #173a3526; }
+  .explorer-page .traveler-action { min-height: 42px; }
+  .explorer-page .privacy-note { font-size: 9px; }
+  .explorer-page .help-places { max-height: 32dvh; overflow-y: auto; }
+  .explorer-page .explorer-layout { position: absolute; inset: 0; display: block; }
+  .explorer-page .explorer-map-column { position: absolute; inset: 0; }
+  .explorer-page .explorer-map { position: absolute; inset: 0; height: auto; min-height: 0; border: 0; border-radius: 0; }
+  .explorer-page .map-caption { display: none; }
+  .explorer-page .leaflet-top { top: 252px; right: 10px; }
+  .explorer-page .leaflet-bottom { bottom: 33%; }
+  .explorer-page .map-legend { display: none; }
+  .explorer-page .explorer-layout .places-panel { position: absolute; z-index: 500; right: 0; bottom: 0; left: 0; height: 33%; max-height: none; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); border: 1px solid #dfe6dc; border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -7px 24px #173a351c; }
+  .explorer-page .places-panel-heading h2 { font-size: 16px; }
+  .explorer-page .source-note { margin: 7px 0; font-size: 10px; }
+  .explorer-page .place-search-label { margin: 6px 0 3px; font-size: 10px; }
+  .explorer-page .place-search { padding: 7px 9px; font-size: 11px; }
+  .explorer-page .place-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
+  .explorer-page .place-filters button { flex: 0 0 auto; }
+  .explorer-page .places-list { margin-top: 6px; }
+  .explorer-page .report-compose { position: absolute; z-index: 700; inset: 10px; max-height: calc(100% - 20px); overflow-y: auto; padding: 17px; }
 }
 
 .main-nav { display: flex; align-items: center; gap: 25px; margin-left: auto; margin-right: 28px; }

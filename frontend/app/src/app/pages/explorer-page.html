@@ -1,4 +1,4 @@
-<main class="content-page">
+<main class="content-page explorer-page">
   <p class="eyebrow">Carte participative · Maroc</p>
   <h1>Explorer les lieux</h1>
   <p class="page-intro">
@@ -25,6 +25,7 @@
       <button type="submit" [disabled]="loadingPlaces()">Rechercher</button>
     </div>
     <p class="search-message" aria-live="polite">{{ message }}</p>
+    @if (offline()) { <p class="offline-message" role="status">Le navigateur signale une connexion hors ligne. Les tuiles peuvent ne pas charger et les données peuvent être anciennes.</p> }
     <p class="commune-attribution">Communes et noms : HCP, via <a href="https://github.com/zkousama/morocco-communes/tree/4ec363333fea43e712820e20f59532bac5df0b07" target="_blank" rel="noopener noreferrer">Morocco communes</a> (CC BY 4.0). Coordonnées cartographiques : OpenStreetMap (ODbL).</p>
     @if (communeDataError()) { <p class="search-message" role="status">{{ communeDataError() }}</p> }
   </form>
@@ -43,19 +44,38 @@
     <button type="button" class="traveler-action" (click)="locateMe()">⌖ Où je suis ?</button>
     <button type="button" class="traveler-action" [class.active]="walking()" (click)="toggleWalking()">{{ walking() ? '■ Arrêter ma balade' : '▶ Je me balade' }}</button>
     <button type="button" class="traveler-action help-action" [attr.aria-expanded]="showHelpPlaces()" (click)="showHelpPlaces.set(!showHelpPlaces())">! Je suis perdu / mal à l’aise</button>
-    <p class="privacy-note" aria-live="polite">{{ locationMessage() || 'La position est demandée uniquement à ton action et reste sur cet appareil.' }}</p>
+    @if (currentPosition()) { <button type="button" class="traveler-action share-action" (click)="sharePosition()">Partager ma position</button> }
+    <details class="traveler-settings">
+      <summary class="traveler-action">⚙ Réglages et langue</summary>
+      <div class="settings-content">
+        <strong>Langue actuelle : français</strong>
+        <p>Les traductions anglaise, espagnole et arabe, dont l’affichage RTL, sont prévues pour un lot ultérieur.</p>
+        <p>La position n’est pas envoyée à notre API ni conservée en historique. Le fournisseur de carte reçoit les requêtes de tuiles correspondant à la zone affichée.</p>
+      </div>
+    </details>
+    <p class="privacy-note" aria-live="polite">{{ locationMessage() || 'Position demandée seulement à ton action; aucun historique ni envoi à notre API. Le fond cartographique charge les tuiles de la zone affichée.' }}</p>
+    @if (shareMessage()) { <p class="privacy-note" role="status">{{ shareMessage() }}</p> }
     @if (showHelpPlaces()) {
       <div class="help-places" role="status">
-        <strong>Lieux de repli à proximité</strong>
-        <p>Les lieux ci-dessous sont des points cartographiques OSM autour de la ville recherchée. Leur ouverture, leur accessibilité et leur présence actuelle ne sont pas vérifiées.</p>
-        @if (helpPlaces().length) {
+        <strong>Hébergements et services cartographiés</strong>
+        <p>OpenStreetMap peut être incomplet. Les horaires, l’ouverture, l’accessibilité et la présence actuelle de ces lieux ne sont pas vérifiés. Les distances sont calculées dans ton navigateur.</p>
+        @if (!selectedCity) {
+          <p>Recherche une ville pour charger les hébergements et services disponibles dans cette zone.</p>
+        } @else if (!helpPositionCovered()) {
+          <p>Les lieux chargés sont autour de {{ selectedCity.name }} et ne couvrent pas ta position. Recherche une ville correspondant à ta zone pour afficher les points disponibles.</p>
+        } @else if (helpPlaces().length) {
           <ul>@for (place of helpPlaces(); track place.id) {
-            <li><a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ place.name }} · {{ place.category }}</a></li>
+            <li><a [href]="place.sourceUrl" target="_blank" rel="noopener noreferrer">{{ place.name }} · {{ place.category }} {{ helpPlaceDistance(place) }}</a></li>
           }</ul>
         } @else {
-          <p>Aucun hébergement OSM n’est disponible pour cette recherche. Recherche une autre ville ou consulte les services locaux.</p>
+          <p>Aucun hébergement ou service nommé n’est disponible dans les données chargées. Tu peux rechercher une autre ville ou consulter les services locaux.</p>
         }
-        <p>Les alertes de signalements proches et les numéros d’urgence vérifiés ne sont pas encore disponibles.</p>
+        <p>Ces points sont des repères cartographiques, pas une garantie de refuge. En balade, une alerte peut afficher un signalement récemment publié dans le rayon de recherche choisi; son absence ne signifie pas qu’aucun incident ne s’est produit.</p>
+        <div class="emergency-links">
+          <strong>Urgence immédiate au Maroc</strong>
+          <p><a href="tel:19">Police 19</a> · <a href="tel:15">Protection civile 15</a></p>
+          <small>Sources officielles vérifiées le 10/12/2026 : <a href="https://www.sante.gov.ma/urgences/Pages/default.aspx" target="_blank" rel="noopener noreferrer">Ministère de la Santé</a> et <a href="https://protectioncivile.ma/page-daccueil/" target="_blank" rel="noopener noreferrer">Direction Générale de la Protection Civile</a>.</small>
+        </div>
       </div>
     }
   </section>
@@ -115,11 +135,28 @@
         }
       </div>
       <p class="source-note">Ces catégories décrivent les données cartographiques. Elles ne signifient pas qu’un lieu est sûr ou recommandé.</p>
+      @if (walking() && reportsError()) {
+        <p class="walk-report-state" role="status">Les signalements publiés ne sont pas disponibles. Aucune alerte n’est affichée.</p>
+      }
+      @if (currentWalkReport(); as walkItem) {
+        <article class="walk-report-alert" role="status" aria-live="polite">
+          <div class="walk-report-heading">
+            <strong>{{ reportCategoryLabel(walkItem.report.category) }}</strong>
+            <button type="button" class="walk-report-dismiss" (click)="dismissWalkReport(walkItem.report.id)" aria-label="Fermer ce signalement">×</button>
+          </div>
+          <p>{{ walkItem.report.placeName }} · {{ reportDateLabel(walkItem.report.happenedAt) }} · {{ formatDistance(walkItem.distanceMeters) }}</p>
+          <p>Ces informations reposent sur des témoignages subjectifs et ne constituent pas une garantie de sécurité. Ce signalement individuel a été publié après modération; il ne décrit pas le niveau de risque général du quartier.</p>
+          @if (reportsMayBeCapped()) { <small>La source peut limiter les résultats à 200 signalements.</small> }
+          <p class="urgent-links">Urgence immédiate : <a href="tel:19">Police 19</a> · <a href="tel:15">Protection civile 15</a></p>
+        </article>
+      }
       @if (selectedCity) {
+        <label class="place-search-label" for="place-search">Chercher un lieu ou une catégorie</label>
+        <input #placeSearch id="place-search" class="place-search" type="search" [value]="placeQuery()" (input)="placeQuery.set(placeSearch.value)" placeholder="Ex. musée, café, jardin…" />
         <div class="place-filters" role="group" aria-label="Filtrer les lieux par catégorie">
           <button type="button" [class.active]="selectedFilter() === 'ALL'" (click)="setFilter('ALL')">Tout <span>{{ placeCounts().ALL }}</span></button>
           <button type="button" [class.active]="selectedFilter() === 'GREEN'" (click)="setFilter('GREEN')">Espaces verts <span>{{ placeCounts().GREEN }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">Tourisme, culture et hébergements <span>{{ placeCounts().VISITOR }}</span></button>
+          <button type="button" [class.active]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">Culture, hébergements et services <span>{{ placeCounts().VISITOR }}</span></button>
           <button type="button" [class.active]="selectedFilter() === 'BEACH'" (click)="setFilter('BEACH')">Plages <span>{{ placeCounts().BEACH }}</span></button>
         </div>
       }

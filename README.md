@@ -4,7 +4,7 @@ Projet d'apprentissage : créer une carte interactive pour aider les voyageurs �
 
 ## État du projet
 
-Sprint 12 à vérifier visuellement, Sprint 13 en cours. Explorer combine les lieux PostgreSQL et OpenStreetMap, et propose une recherche par région et commune parmi les 1 503 communes du Maroc. Le détail des sprints et le brief prêt à transmettre à Claude sont dans [docs/CLAUDE-HANDOFF.md](docs/CLAUDE-HANDOFF.md).
+Priorité actuelle : Lot 1 — expérience mobile du voyageur. Explorer propose une carte mobile plein écran, la recherche de lieux OSM, les outils de position/balade locaux, une alerte individuelle basée sur un signalement récemment publié, l’aide OSM et l’état hors ligne. Les numéros 19 (Police) et 15 (Protection civile) sont sourcés dans l’interface. Le lot reste à vérifier visuellement et fonctionnellement avant clôture. État détaillé dans [docs/SPRINTS.md](docs/SPRINTS.md) et le [brief pour Claude](docs/CLAUDE-HANDOFF.md).
 
 ## Pile technique visée
 

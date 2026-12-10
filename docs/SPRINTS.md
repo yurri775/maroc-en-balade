@@ -6,7 +6,7 @@ La feuille « Master Product & Engineering Prompt » fournie par la propriétair
 
 | Lot | Priorité | État |
 |---|---|---|
-| 1 | Expérience voyageur mobile : carte, position locale, balade, aide et lieux de repli OSM | En cours — première tranche codée, revue visuelle et vérifications à finir |
+| 1 | Expérience voyageur mobile : carte, position locale, balade, aide et lieux de repli OSM | En cours — build vérifié; alertes individuelles sur signalements publiés et numéros sourcés intégrés; vérification visuelle et fonctionnelle finale à faire |
 | 2 | Refonte visuelle, liste synchronisée, accessibilité et langues | À faire |
 | 3 | Signalements géolocalisés, agrégation prudente et transparence | À faire — dépend d’un modèle protégeant les contributeurs |
 | 4 | Modération, contestation, retrait et journal d’audit | À faire |

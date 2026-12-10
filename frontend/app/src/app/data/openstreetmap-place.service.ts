@@ -22,7 +22,7 @@ interface CachedPlaces {
 
 const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
 const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
-const RESULT_LIMIT = 40;
+const RESULT_LIMIT = 80;
 const MIN_REQUEST_INTERVAL_MS = 1_000;
 
 @Injectable({ providedIn: 'root' })
@@ -64,6 +64,9 @@ export class OpenStreetMapPlaceService {
       (
         nwr(around:${radiusMeters},${lat},${lon})["leisure"~"^(park|garden|nature_reserve|beach_resort)$"];
         nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(attraction|viewpoint|museum|gallery)$"];
+        nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(hotel|hostel|guest_house|motel|apartment|camp_site)$"];
+        nwr(around:${radiusMeters},${lat},${lon})["amenity"~"^(cafe|pharmacy|police)$"];
+        nwr(around:${radiusMeters},${lat},${lon})["railway"="station"];
         nwr(around:${radiusMeters},${lat},${lon})["natural"="beach"];
       );
       out center tags ${RESULT_LIMIT};
@@ -125,7 +128,33 @@ export class OpenStreetMapPlaceService {
       };
     }
 
+    const serviceCategory = this.serviceLabel(tags);
+    if (serviceCategory) {
+      return {
+        id: `${element.type}/${element.id}`,
+        name,
+        category: serviceCategory,
+        kind: 'visitor-place',
+        lat,
+        lon,
+        osmType: element.type,
+        osmId: element.id,
+        wikidataId: this.wikidataId(tags['wikidata']),
+        sourceLabel: 'OpenStreetMap',
+        sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
+      };
+    }
+
     return undefined;
+  }
+
+  private serviceLabel(tags: Record<string, string>): string | undefined {
+    const amenityLabels: Record<string, string> = {
+      cafe: 'Café',
+      pharmacy: 'Pharmacie',
+      police: 'Service de police',
+    };
+    return amenityLabels[tags['amenity']] ?? (tags['railway'] === 'station' ? 'Gare' : undefined);
   }
 
   private leisureLabel(value: string): string {
@@ -144,6 +173,12 @@ export class OpenStreetMapPlaceService {
       viewpoint: 'Point de vue',
       museum: 'Musée',
       gallery: 'Galerie',
+      hotel: 'Hébergement · hôtel',
+      hostel: 'Hébergement · auberge',
+      guest_house: 'Hébergement · maison d’hôtes',
+      motel: 'Hébergement · motel',
+      apartment: 'Hébergement · appartement',
+      camp_site: 'Hébergement · camping',
     };
     return labels[value] ?? 'Lieu touristique';
   }
@@ -166,7 +201,7 @@ export class OpenStreetMapPlaceService {
   }
 
   private cacheKey(city: MoroccanCity, radiusMeters: number): string {
-    return `maroc-en-balade:osm-places:v3:${city.name.toLocaleLowerCase('fr')}:${radiusMeters}`;
+    return `maroc-en-balade:osm-places:v4:${city.name.toLocaleLowerCase('fr')}:${radiusMeters}`;
   }
 
   private async waitForRequestSlot(): Promise<void> {

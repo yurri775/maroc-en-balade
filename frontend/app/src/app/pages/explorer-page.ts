@@ -43,19 +43,38 @@ export class ExplorerPage implements OnInit, OnDestroy {
       .sort((left, right) => left.name.localeCompare(right.name, 'fr'));
   });
   readonly selectedFilter = signal<PlaceFilter>('ALL');
+  readonly placeQuery = signal('');
   readonly radiusKm = signal(8);
   readonly filteredPlaces = computed(() => {
     const filter = this.selectedFilter();
+    const query = this.normalizeName(this.placeQuery());
     return this.places().filter((place) => {
-      if (filter === 'ALL') return true;
-      if (filter === 'GREEN') return place.kind === 'green-space';
-      if (filter === 'BEACH') return place.kind === 'beach';
-      return place.kind === 'visitor-place';
+      const matchesKind = filter === 'ALL'
+        || (filter === 'GREEN' && place.kind === 'green-space')
+        || (filter === 'BEACH' && place.kind === 'beach')
+        || (filter === 'VISITOR' && place.kind === 'visitor-place');
+      const matchesQuery = !query
+        || this.normalizeName(place.name).includes(query)
+        || this.normalizeName(place.category).includes(query);
+      return matchesKind && matchesQuery;
     });
   });
-  readonly helpPlaces = computed(() => this.filteredPlaces()
-    .filter((place) => /héberg|heberg|hôtel|hotel/i.test(place.category))
-    .slice(0, 5));
+  readonly helpPositionCovered = computed(() => {
+    const position = this.currentPosition();
+    if (!position) return true;
+    const city = this.selectedCity;
+    return Boolean(city && this.coordinateDistanceMeters(position, city.coordinates) <= this.radiusKm() * 1_000);
+  });
+  readonly helpPlaces = computed(() => {
+    const position = this.currentPosition();
+    return this.places()
+      .filter((place) => /héberg|heberg|hôtel|hotel|café|cafe|pharmacie|police|gare|station/i.test(place.category))
+      .filter(() => this.helpPositionCovered())
+      .sort((left, right) => position
+        ? this.coordinateDistanceMeters(position, [left.lat, left.lon]) - this.coordinateDistanceMeters(position, [right.lat, right.lon])
+        : 0)
+      .slice(0, 5);
+  });
   readonly placeCounts = computed(() => {
     const places = this.places();
     return {
@@ -79,18 +98,78 @@ export class ExplorerPage implements OnInit, OnDestroy {
   readonly locationMessage = signal('');
   readonly walking = signal(false);
   readonly showHelpPlaces = signal(false);
+  readonly dismissedWalkReports = signal<Set<string>>(new Set());
+  readonly reportsMayBeCapped = signal(false);
+  readonly offline = signal(!navigator.onLine);
+  readonly shareMessage = signal('');
   private watchId: number | null = null;
+  private readonly updateNetworkStatus = () => this.offline.set(!navigator.onLine);
+  readonly currentWalkReport = computed(() => {
+    const position = this.currentPosition();
+    const city = this.selectedCity;
+    if (!this.walking() || !position || !city || !this.helpPositionCovered()) return null;
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1_000;
+    const report = this.reports()
+      .filter((item) => Date.parse(item.happenedAt) >= cutoff)
+      .filter((item) => !this.dismissedWalkReports().has(item.id))
+      .map((item) => ({
+        report: item,
+        distanceMeters: this.coordinateDistanceMeters(position, [item.latitude, item.longitude]),
+      }))
+      .filter((item) => item.distanceMeters <= this.radiusKm() * 1_000)
+      .sort((left, right) => left.distanceMeters - right.distanceMeters);
+    return report[0] ?? null;
+  });
+
+  async sharePosition(): Promise<void> {
+    const position = this.currentPosition();
+    if (!position) return;
+    const [latitude, longitude] = position;
+    const url = `https://www.openstreetmap.org/?mlat=${latitude.toFixed(5)}&mlon=${longitude.toFixed(5)}#map=16/${latitude.toFixed(5)}/${longitude.toFixed(5)}`;
+    this.shareMessage.set('');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Ma position', text: 'Position partagée à ma demande.', url });
+        this.shareMessage.set('Partage terminé.');
+      } else {
+        await navigator.clipboard.writeText(url);
+        this.shareMessage.set('Lien copié. Tu peux le partager toi-même.');
+      }
+    } catch (error) {
+      this.shareMessage.set(error instanceof DOMException && error.name === 'AbortError'
+        ? 'Partage annulé.'
+        : 'Partage indisponible. Réessaie ou partage le lien manuellement.');
+    }
+  }
+
+  dismissWalkReport(id: string): void {
+    this.dismissedWalkReports.update((dismissed) => new Set([...dismissed, id]));
+  }
+
+  reportCategoryLabel(category: ReportCategory): string {
+    const labels: Record<ReportCategory, string> = {
+      THEFT: 'Vol signalé',
+      SCAM: 'Arnaque signalée',
+      HARASSMENT: 'Harcèlement signalé',
+      OTHER: 'Incident signalé',
+    };
+    return labels[category];
+  }
+
+  reportDateLabel(date: string): string {
+    return new Date(date).toLocaleDateString('fr-FR');
+  }
 
   locateMe(): void {
     if (!navigator.geolocation) {
       this.locationMessage.set('La géolocalisation n’est pas disponible dans ce navigateur. Recherche une ville manuellement.');
       return;
     }
-    this.locationMessage.set('Demande de position en cours. Elle reste sur cet appareil.');
+    this.locationMessage.set('Demande de position en cours. La coordonnée n’est pas envoyée à notre API.');
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         this.currentPosition.set([coords.latitude, coords.longitude]);
-        this.locationMessage.set('Position affichée sur la carte. Elle n’est pas envoyée au serveur.');
+        this.locationMessage.set('Position utilisée dans ce navigateur seulement; le fond cartographique charge les tuiles de la zone affichée.');
       },
       (error) => this.locationMessage.set(error.code === error.PERMISSION_DENIED
         ? 'Accès à la position refusé. Recherche une ville manuellement.'
@@ -104,6 +183,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
       navigator.geolocation.clearWatch(this.watchId);
       this.watchId = null;
       this.walking.set(false);
+      this.currentPosition.set(null);
       this.locationMessage.set('Balade arrêtée. Aucune trace n’a été conservée.');
       return;
     }
@@ -112,12 +192,15 @@ export class ExplorerPage implements OnInit, OnDestroy {
       return;
     }
     this.walking.set(true);
-    this.locationMessage.set('Balade active sur cet appareil. Aucun historique ni alerte de sécurité n’est disponible.');
+    this.locationMessage.set('Balade active sur cet appareil. Aucun historique n’est conservé; les signalements récents restent des témoignages, pas une garantie de sécurité.');
     this.watchId = navigator.geolocation.watchPosition(
       ({ coords }) => this.currentPosition.set([coords.latitude, coords.longitude]),
       () => {
+        if (this.watchId !== null) navigator.geolocation.clearWatch(this.watchId);
+        this.watchId = null;
+        this.walking.set(false);
+        this.currentPosition.set(null);
         this.locationMessage.set('Position perdue ou accès refusé. La balade est arrêtée.');
-        this.toggleWalking();
       },
       { enableHighAccuracy: false, maximumAge: 10_000, timeout: 15_000 },
     );
@@ -125,9 +208,34 @@ export class ExplorerPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.watchId !== null) navigator.geolocation?.clearWatch(this.watchId);
+    window.removeEventListener('online', this.updateNetworkStatus);
+    window.removeEventListener('offline', this.updateNetworkStatus);
+  }
+
+  helpPlaceDistance(place: OsmPlace): string {
+    const position = this.currentPosition();
+    if (!position) return '';
+    return this.formatDistance(this.coordinateDistanceMeters(position, [place.lat, place.lon]));
+  }
+
+  formatDistance(meters: number): string {
+    return meters < 1_000 ? `À ${Math.round(meters)} m` : `À ${(meters / 1_000).toFixed(1)} km`;
+  }
+
+  private coordinateDistanceMeters(from: [number, number], to: [number, number]): number {
+    const radians = Math.PI / 180;
+    const latitudeDelta = (to[0] - from[0]) * radians;
+    const longitudeDelta = (to[1] - from[1]) * radians;
+    const fromLatitude = from[0] * radians;
+    const toLatitude = to[0] * radians;
+    const value = Math.sin(latitudeDelta / 2) ** 2
+      + Math.cos(fromLatitude) * Math.cos(toLatitude) * Math.sin(longitudeDelta / 2) ** 2;
+    return 2 * 6_371_000 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
   }
 
   ngOnInit(): void {
+    window.addEventListener('online', this.updateNetworkStatus);
+    window.addEventListener('offline', this.updateNetworkStatus);
     void this.loadCommunes();
     if (this.selectedCity) void this.loadPlaces(this.selectedCity);
   }
@@ -257,12 +365,14 @@ export class ExplorerPage implements OnInit, OnDestroy {
     const [osmResult, backendResult, reportResult] = await Promise.allSettled([
       this.placeService.findNearbyPlaces(city, radiusMeters),
       this.backendPlaceService.findNearbyPlaces(city, radiusMeters),
-      this.safetyReportService.findPublishedNearby(city, radiusMeters),
+      this.safetyReportService.findPublishedNearby(city, Math.min(radiusMeters * 2, 100_000)),
     ]);
 
     const osmPlaces = osmResult.status === 'fulfilled' ? osmResult.value : [];
     const backendPlaces = backendResult.status === 'fulfilled' ? backendResult.value : [];
-    this.reports.set(reportResult.status === 'fulfilled' ? reportResult.value : []);
+    const publishedReports = reportResult.status === 'fulfilled' ? reportResult.value : [];
+    this.reports.set(publishedReports);
+    this.reportsMayBeCapped.set(publishedReports.length >= 200);
     this.reportsError.set(reportResult.status === 'rejected'
       ? 'Les signalements publies ne sont pas disponibles pour le moment.'
       : '');
