@@ -20,11 +20,14 @@ interface CachedPlaces {
   places: OsmPlace[];
 }
 
-const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
 const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
 const RESULT_LIMIT = 80;
 const MIN_REQUEST_INTERVAL_MS = 1_000;
-const REQUEST_TIMEOUT_MS = 28_000;
+const REQUEST_TIMEOUT_MS = 45_000;
 
 @Injectable({ providedIn: 'root' })
 export class OpenStreetMapPlaceService {
@@ -37,7 +40,7 @@ export class OpenStreetMapPlaceService {
 
     await this.waitForRequestSlot();
     const query = this.buildQuery(city, radiusMeters);
-    const response = await fetch(OVERPASS_ENDPOINT, {
+    const response = await this.fetchOverpass(query, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: new URLSearchParams({ data: query }),
@@ -55,7 +58,7 @@ export class OpenStreetMapPlaceService {
       .sort((left, right) => this.distanceFrom(city, left) - this.distanceFrom(city, right))
       .slice(0, 40);
 
-    this.writeCache(cacheKey, places);
+    if (places.length > 0) this.writeCache(cacheKey, places);
     return places;
   }
 
@@ -73,6 +76,24 @@ export class OpenStreetMapPlaceService {
       );
       out center tags ${RESULT_LIMIT};
     `;
+  }
+
+  private async fetchOverpass(query: string, init: RequestInit): Promise<Response> {
+    let lastError: unknown;
+    for (const endpoint of OVERPASS_ENDPOINTS) {
+      try {
+        const response = await fetch(endpoint, {
+          ...init,
+          body: new URLSearchParams({ data: query }),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        if (response.ok) return response;
+        lastError = new Error(`Overpass returned HTTP ${response.status}.`);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error('Overpass services are unavailable.');
   }
 
   private toPlace(element: OverpassElement): OsmPlace | undefined {
@@ -203,7 +224,7 @@ export class OpenStreetMapPlaceService {
   }
 
   private cacheKey(city: MoroccanCity, radiusMeters: number): string {
-    return `maroc-en-balade:osm-places:v4:${city.name.toLocaleLowerCase('fr')}:${radiusMeters}`;
+    return `maroc-en-balade:osm-places:v5:${city.name.toLocaleLowerCase('fr')}:${radiusMeters}`;
   }
 
   private async waitForRequestSlot(): Promise<void> {
