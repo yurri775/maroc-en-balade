@@ -23,7 +23,7 @@ export PGPASSWORD="${DB_PASSWORD:-change-me}"
 
 PG_ARGS=(--host "$DB_HOST" --port "$DB_PORT" --username "$DB_USER" --dbname "$DB_NAME")
 psql "${PG_ARGS[@]}" -v ON_ERROR_STOP=1 -c 'DROP TABLE IF EXISTS osm_poi_stage'
-osm2pgsql --create --slim --output=flex --style "$SCRIPT_DIR/poi.lua" \
+osm2pgsql --create --slim --drop --output=flex --prefix=maroc_import --style "$SCRIPT_DIR/poi.lua" \
   --database "$DB_NAME" --username "$DB_USER" --host "$DB_HOST" --port "$DB_PORT" "$PBF"
 psql "${PG_ARGS[@]}" -v ON_ERROR_STOP=1 -f "$SCRIPT_DIR/merge-pois.sql"
 

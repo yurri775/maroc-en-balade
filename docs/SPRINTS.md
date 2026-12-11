@@ -32,7 +32,7 @@ Sprints prévus sur deux semaines, à adapter selon le temps disponible. Chaque 
 | 8 | Java : bases | Terminé | Modèles de lieux et signalements compilés |
 | 9 | API Spring Boot | Terminé | API REST démarrée et endpoint de santé vérifié |
 | 10 | PostgreSQL | Terminé | Lieux écrits et lus depuis PostgreSQL via JDBC |
-| 11 | PostGIS et import national OSM | Terminé | 8 150 lieux du Maroc importés et recherchés par proximité |
+| 11 | PostGIS et import national OSM | À vérifier | Le pipeline est écrit; l’import local a échoué et doit être relancé puis contrôlé |
 | 12 | Intégration frontend/backend | À vérifier | Angular charge les lieux PostgreSQL et les combine avec OSM |
 | 13 | Contributions et modération | En cours | Soumission, file privée de revue et publication protégée |
 | 14 | Régions et limites administratives | À faire | Afficher les limites des régions et communes |
@@ -288,11 +288,11 @@ Afficher dans Explorer les lieux persistés dans PostgreSQL, en complément des 
 
 Les lieux de la base apparaissent dans la liste et sur Leaflet pour la ville correspondante, avec l'attribution de la source.
 
-## Bilan Sprint 11 — PostGIS et données nationales
+## Implémentation Sprint 11 — PostGIS et données nationales
 
 - Extension PostGIS activée sur PostgreSQL.
 - Colonne géographique en EPSG:4326 et index spatiaux ajoutés à `places`.
-- Import public Geofabrik complet du Maroc, filtré avec osm2pgsql Flex : 8 150 lieux OSM nommés, répartis entre hébergements, plages, galeries, jardins, musées, réserves, parcs, attractions et points de vue.
+- Import public Geofabrik complet du Maroc, filtré avec osm2pgsql Flex. Le pipeline est présent mais l’import doit être relancé et vérifié dans l’environnement Docker; ne pas considérer la base comme préremplie.
 - Endpoint `GET /api/places?lat=...&lon=...&radius=...` ajouté pour limiter la réponse à un rayon donné.
 - Données téléchargées conservées hors du dépôt ; méthode, attribution ODbL et limites de Nominatim détaillées dans `docs/OSM-DATA.md`.
 

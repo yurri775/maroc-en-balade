@@ -31,7 +31,7 @@ Les outils seront introduits progressivement au fil des sprints.
 Il faut Docker Desktop avec l’intégration WSL activée. Depuis la racine du dépôt, copie `.env.example` vers `.env`, puis lance :
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build -d
 ```
 
@@ -40,6 +40,7 @@ Ouvre ensuite [http://localhost:4200/explorer?ville=Fes](http://localhost:4200/e
 Pour charger aussi l’extrait national OSM dans PostGIS (téléchargement et import initial) :
 
 ```powershell
+docker compose --profile import build osm-importer
 docker compose --profile import run --rm osm-importer
 ```
 
@@ -60,7 +61,7 @@ Ouvre ensuite `http://localhost:4200`. La page HTML/CSS/JavaScript d'exercice re
 
 ## Donnees de tout le Maroc
 
-Un import national OpenStreetMap a charge 8 150 lieux nommes dans PostgreSQL/PostGIS. Pour refaire l'import ou comprendre les licences, la recherche de proximite et la recherche de localites partout au Maroc, consulte [docs/OSM-DATA.md](docs/OSM-DATA.md) et [backend/scripts/osm](backend/scripts/osm).
+L’import national OpenStreetMap dans PostGIS est disponible, mais doit encore être exécuté et vérifié dans ton environnement Docker. Le fichier PBF est conservé dans un volume Docker. Pour les étapes, licences, recherche de proximité et recherche de localités partout au Maroc, consulte [docs/OSM-DATA.md](docs/OSM-DATA.md) et [backend/scripts/osm](backend/scripts/osm).
 
 Les signalements sont enregistres en attente de moderation ; seuls les signalements valides et recents peuvent apparaitre en rouge. Voir les routes et la configuration de moderation dans [docs/OSM-DATA.md](docs/OSM-DATA.md).
 

@@ -10,7 +10,7 @@ Docker Compose lance l’interface Angular/Nginx, l’API Spring Boot et Postgre
 Depuis la racine du dépôt, créer le fichier local de configuration :
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Pour un usage local, le mot de passe de démonstration du fichier d’exemple est accepté. Remplace `DB_PASSWORD` et `MODERATION_API_KEY` avant toute exposition hors de la machine.
@@ -36,7 +36,14 @@ L’import national est séparé du démarrage normal, car il télécharge un ex
 docker compose --profile import run --rm osm-importer
 ```
 
-Le fichier `.osm.pbf` est conservé dans le volume `morocco-osm-data`; PostgreSQL utilise le volume `postgres-data`. Une nouvelle exécution de l’import ne constitue pas une mise à jour incrémentale : le script existant recrée les tables de travail. Ne pas le relancer sur une base déjà importée sans sauvegarde et procédure de rafraîchissement.
+Le fichier `.osm.pbf` est conservé dans le volume `morocco-osm-data`; PostgreSQL utilise le volume `postgres-data`. Reconstruis l’image de l’importeur après toute modification de ses scripts, puis lance-le :
+
+```powershell
+docker compose --profile import build osm-importer
+docker compose --profile import run --rm osm-importer
+```
+
+L’import télécharge ou réutilise l’extrait complet, recrée sa table de travail, puis synchronise les lieux OSM (ajouts, mises à jour et suppressions) dans une transaction. Il ne faut pas interrompre le conteneur pendant cette synchronisation.
 
 ## Suivre et arrêter
 

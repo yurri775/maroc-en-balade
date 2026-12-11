@@ -13,7 +13,7 @@ type PlaceFilter = 'ALL' | 'GREEN' | 'VISITOR' | 'BEACH';
 import type { ExplorerLanguage } from './explorer-translations';
 
 const FALLBACK_TEXT: Record<string, string> = {
-  eyebrow: 'Carte participative · Maroc', title: 'Explorer les lieux', intro: 'Choisis une région ou recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.',
+  eyebrow: 'Carte participative · Maroc', title: 'Explorer les lieux', intro: 'Choisis une région pour filtrer les communes, puis recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.',
   region: 'Filtrer par région (facultatif)', allRegions: 'Toutes les régions', city: 'Ville ou commune', loadingCommunes: 'Chargement des communes…', search: 'Rechercher', radius: 'Rayon autour de la localité', locate: '⌖ Où je suis ?', walking: '▶ Je me balade', stopWalking: '■ Arrêter ma balade', help: '! Je suis perdu / mal à l’aise', share: 'Partager ma position', settings: 'Réglages et langue', language: 'Langue de l’interface',
   privacy: 'La position reste sur cet appareil. Le fond cartographique charge les tuiles de la zone affichée.', searchPlace: 'Chercher un lieu ou une catégorie', all: 'Tout', green: 'Espaces verts', visitor: 'Culture, hébergements et services', beach: 'Plages', nearby: 'Lieux à proximité', sourceNote: 'Les catégories décrivent les données cartographiques; elles ne signifient pas qu’un lieu est sûr ou recommandé.', selectMap: 'Afficher sur la carte', osmCard: 'Voir la fiche OSM', noCity: 'Recherche une ville pour afficher les lieux répertoriés autour d’elle.', initialMessage: 'Recherche locale parmi les principales villes marocaines.',
   mapCentered: 'Carte centrée sur {city}. Les lieux sont des catégories OSM, pas des avis de sécurité.', reportsUnavailable: 'Les signalements publiés ne sont pas disponibles.', placesUnavailable: 'Les sources de lieux sont indisponibles. Réessaie bientôt.', placesPartial: 'Une source de lieux est indisponible; les résultats peuvent être incomplets.', communesLoadFailed: 'La liste des communes est indisponible; recherche une localité manuellement.', reportDateInvalid: 'Choisis une date comprise dans les 30 derniers jours.', reportDescriptionInvalid: 'La description doit contenir entre 1 et 500 caractères.', reportSent: 'Signalement envoyé pour vérification.', reportFailed: 'Le signalement n’a pas pu être envoyé.',
@@ -114,6 +114,8 @@ export class ExplorerPage implements OnInit, OnDestroy {
   readonly offline = signal(!navigator.onLine);
   readonly shareMessage = signal('');
   private watchId: number | null = null;
+  private searchGeneration = 0;
+  private placesGeneration = 0;
   private messageKey = '';
   private messageValue = '';
   private locationMessageKey = '';
@@ -334,6 +336,9 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   setRegion(regionCode: string): void {
+    this.searchGeneration++;
+    this.placesGeneration++;
+    this.loadingPlaces.set(false);
     this.selectedRegion.set(this.regions().some((region) => region.code === regionCode) ? regionCode : '');
     this.city = '';
     this.selectedCity = undefined;
@@ -348,6 +353,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
       this.setTranslatedMessage('searchBusy');
       return;
     }
+    const generation = ++this.searchGeneration;
     const query = city.trim();
     if (!query) {
       this.city = '';
@@ -363,8 +369,10 @@ export class ExplorerPage implements OnInit, OnDestroy {
       try {
         result = await this.communesService.findPlace(query, this.selectedRegion());
       } catch {
-      this.setCommuneError('communeUnavailable');
+        if (generation !== this.searchGeneration) return;
+        this.setCommuneError('communeUnavailable');
       }
+      if (generation !== this.searchGeneration) return;
     }
     if (!result) {
       this.loadingPlaces.set(true);
@@ -373,10 +381,13 @@ export class ExplorerPage implements OnInit, OnDestroy {
         const geocodingQuery = query.replace(/\s+—\s+/g, ', ');
         result = await this.geocoder.findPlace(geocodingQuery);
       } catch {
-        this.loadingPlaces.set(false);
-        this.setTranslatedMessage('searchUnavailable');
+        if (generation === this.searchGeneration) {
+          this.loadingPlaces.set(false);
+          this.setTranslatedMessage('searchUnavailable');
+        }
         return;
       }
+      if (generation !== this.searchGeneration) return;
       this.loadingPlaces.set(false);
     }
     if (!result) {
@@ -451,6 +462,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   private async loadPlaces(city: MoroccanCity, radiusMeters = this.radiusKm() * 1_000): Promise<void> {
+    const generation = ++this.placesGeneration;
     this.loadingPlaces.set(true);
     this.setPlacesError();
     const [osmResult, backendResult, reportResult] = await Promise.allSettled([
@@ -458,6 +470,8 @@ export class ExplorerPage implements OnInit, OnDestroy {
       this.backendPlaceService.findNearbyPlaces(city, radiusMeters),
       this.safetyReportService.findPublishedNearby(city, Math.min(radiusMeters * 2, 100_000)),
     ]);
+
+    if (generation !== this.placesGeneration) return;
 
     const osmPlaces = osmResult.status === 'fulfilled' ? osmResult.value : [];
     const backendPlaces = backendResult.status === 'fulfilled' ? backendResult.value : [];

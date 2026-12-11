@@ -61,24 +61,6 @@ public class PlaceRepository {
                 longitude, latitude, radiusMeters, longitude, latitude);
     }
 
-    public Place save(Place place) {
-        jdbcTemplate.update("""
-                INSERT INTO places (id, name, category, latitude, longitude, geom, wikidata_id, source, updated_at)
-                VALUES (?, ?, ?, ?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?, ?, ?)
-                """,
-                place.getId(),
-                place.getName(),
-                place.getCategory().name(),
-                place.getLocation().getLatitude(),
-                place.getLocation().getLongitude(),
-                place.getLocation().getLongitude(),
-                place.getLocation().getLatitude(),
-                place.getWikidataId(),
-                place.getSource(),
-                Timestamp.from(place.getUpdatedAt()));
-        return place;
-    }
-
     public boolean exists(UUID id) {
         Boolean exists = jdbcTemplate.queryForObject("SELECT EXISTS (SELECT 1 FROM places WHERE id = ?)", Boolean.class, id);
         return Boolean.TRUE.equals(exists);

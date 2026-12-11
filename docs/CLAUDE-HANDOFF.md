@@ -31,14 +31,14 @@ Les lieux touristiques, espaces verts et plages ne sont pas des évaluations de 
 ## 2. État de départ constaté
 
 - Dépôt GitHub : `https://github.com/yurri775/maroc-en-balade`, branche `main`.
-- Dernier commit publié de référence : `47c1e87` — `Start mobile traveler experience`.
+- Dernier commit publié de référence : `ceccaa5` — `Containerize the Morocco map stack`.
 - Pile actuelle : Angular 22 et TypeScript, Leaflet, Java 21 et Spring Boot, PostgreSQL avec PostGIS.
 - Frontend : accueil, explorateur, carte interactive, filtres de lieux, pages de signalement et de modération.
-- Données de lieux : pipeline national OpenStreetMap/Geofabrik; la dernière importation documentée contient 8 150 lieux nommés OSM. Overpass Afrique (`ovp.dresel.systems/api-af/interpreter`, extrait régional actualisé quotidiennement) complète les résultats à la demande; Private.coffee sert de repli. Les réponses PostgreSQL sont filtrées géographiquement.
+- Données de lieux : pipeline national OpenStreetMap/Geofabrik; la base de l’environnement local n’est pas encore remplie, car le dernier import a échoué sur des chemins OSM ouverts. Le script a été corrigé localement, mais doit encore être reconstruit, relancé et contrôlé. Overpass complète les résultats à la demande; Private.coffee sert de repli. Les réponses PostgreSQL sont filtrées géographiquement.
 - Recherche : villes et géocodage restreint au Maroc; rayon réglable; filtre par région; liste locale des 1 503 communes avec recherche sensible aux accents et aux noms arabes. La liste est épinglée au commit `4ec363333fea43e712820e20f59532bac5df0b07` de `zkousama/morocco-communes`.
 - Signalements : liés à un lieu, date récente, état initial en attente; seuls les signalements publiés par la modération et encore récents sont publics. La modération utilise une clé d'administration. Vérifier le code et la documentation avant d'étendre ce flux.
 - Attribution : OpenStreetMap/ODbL et HCP/CC BY 4.0 sont affichés ou documentés selon les champs utilisés. Les photos et autres sources ont des licences distinctes à vérifier.
-- Build Angular réussi sur le commit de référence. Une compilation ne remplace pas une vérification visuelle ni des vérifications métier.
+- État de construction des versions locales modifiées : à revérifier après les corrections en cours. Une compilation ne remplace pas une vérification visuelle ni des vérifications métier.
 
 ### État officiel des sprints
 
@@ -122,11 +122,11 @@ Chaque sprint dure environ deux semaines, mais son périmètre doit être rédui
 
 **Livrables :** schéma, contraintes, lectures et créations de lieux, configuration de développement.
 
-### Sprint 11 — PostGIS et import national OSM — Terminé
+### Sprint 11 — PostGIS et import national OSM — À vérifier
 
 **Objectif :** couvrir l'ensemble du Maroc et rechercher les lieux par proximité.
 
-**Livrables :** extension PostGIS, index spatiaux, pipeline Geofabrik/osm2pgsql et import documenté de 8 150 lieux nommés.
+**Livrables :** extension PostGIS, index spatiaux et pipeline Geofabrik/osm2pgsql. L’import complet n’est pas validé dans la base locale actuelle.
 
 ### Sprint 12 — Intégration frontend/backend — À vérifier
 

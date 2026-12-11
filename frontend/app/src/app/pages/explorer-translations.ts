@@ -2,28 +2,28 @@ export type ExplorerLanguage = 'fr' | 'en' | 'es' | 'ar';
 
 export const EXPLORER_TEXT: Record<ExplorerLanguage, Record<string, string>> = {
   fr: {
-    eyebrow: 'Carte participative · Maroc', title: 'Explorer les lieux', intro: 'Choisis une région ou recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.',
+    eyebrow: 'Carte participative · Maroc', title: 'Explorer les lieux', intro: 'Choisis une région pour filtrer les communes, puis recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.',
     region: 'Filtrer par région (facultatif)', allRegions: 'Toutes les régions', city: 'Ville ou commune', loadingCommunes: 'Chargement des 1 503 communes du Maroc…', search: 'Rechercher',
     radius: 'Rayon autour de la localité', locate: '⌖ Où je suis ?', walking: '▶ Je me balade', stopWalking: '■ Arrêter ma balade', help: '! Je suis perdu / mal à l’aise', share: 'Partager ma position', settings: 'Réglages et langue', language: 'Langue de l’interface',
     privacy: 'La position reste sur cet appareil. Le fond cartographique charge les tuiles de la zone affichée.', searchPlace: 'Chercher un lieu ou une catégorie', all: 'Tout', green: 'Espaces verts', visitor: 'Culture, hébergements et services', beach: 'Plages', nearby: 'Lieux à proximité',
     sourceNote: 'Les catégories décrivent les données cartographiques; elles ne signifient pas qu’un lieu est sûr ou recommandé.', selectMap: 'Afficher sur la carte', osmCard: 'Voir la fiche OSM', noCity: 'Recherche une ville pour afficher les lieux répertoriés autour d’elle.',
   },
   en: {
-    eyebrow: 'Community map · Morocco', title: 'Explore places', intro: 'Choose a region or search for a city or commune to see nearby parks, beaches and visitor attractions.',
+    eyebrow: 'Community map · Morocco', title: 'Explore places', intro: 'Choose a region to filter communes, then search for a city or commune to see nearby parks, beaches and visitor attractions.',
     region: 'Filter by region (optional)', allRegions: 'All regions', city: 'City or commune', loadingCommunes: 'Loading Morocco’s 1,503 communes…', search: 'Search',
     radius: 'Search radius', locate: '⌖ My location', walking: '▶ Start walking', stopWalking: '■ Stop walking', help: '! I need help', share: 'Share my location', settings: 'Settings and language', language: 'Interface language',
     privacy: 'Your location stays on this device. The map provider receives tile requests for the displayed area.', searchPlace: 'Search places or categories', all: 'All', green: 'Parks and gardens', visitor: 'Culture, stays and services', beach: 'Beaches', nearby: 'Nearby places',
     sourceNote: 'Categories describe map data; they do not mean a place is safe or recommended.', selectMap: 'Show on map', osmCard: 'View OSM details', noCity: 'Search for a city to see places listed nearby.',
   },
   es: {
-    eyebrow: 'Mapa comunitario · Marruecos', title: 'Explorar lugares', intro: 'Elige una región o busca una ciudad o comuna para ver parques, playas y lugares turísticos cercanos.',
+    eyebrow: 'Mapa comunitario · Marruecos', title: 'Explorar lugares', intro: 'Elige una región para filtrar las comunas y después busca una ciudad o comuna para ver parques, playas y lugares turísticos cercanos.',
     region: 'Filtrar por región (opcional)', allRegions: 'Todas las regiones', city: 'Ciudad o comuna', loadingCommunes: 'Cargando las 1.503 comunas de Marruecos…', search: 'Buscar',
     radius: 'Radio de búsqueda', locate: '⌖ Mi ubicación', walking: '▶ Empezar paseo', stopWalking: '■ Terminar paseo', help: '! Necesito ayuda', share: 'Compartir ubicación', settings: 'Ajustes e idioma', language: 'Idioma de la interfaz',
     privacy: 'Tu ubicación permanece en este dispositivo. El mapa recibe solicitudes de mosaicos de la zona mostrada.', searchPlace: 'Buscar lugar o categoría', all: 'Todo', green: 'Parques y jardines', visitor: 'Cultura, alojamientos y servicios', beach: 'Playas', nearby: 'Lugares cercanos',
     sourceNote: 'Las categorías describen datos cartográficos; no indican que un lugar sea seguro o recomendado.', selectMap: 'Mostrar en el mapa', osmCard: 'Ver ficha OSM', noCity: 'Busca una ciudad para ver los lugares cercanos.',
   },
   ar: {
-    eyebrow: 'خريطة مجتمعية · المغرب', title: 'استكشف الأماكن', intro: 'اختر جهة أو ابحث عن مدينة أو جماعة لرؤية الحدائق والشواطئ والأماكن السياحية القريبة.',
+    eyebrow: 'خريطة مجتمعية · المغرب', title: 'استكشف الأماكن', intro: 'اختر جهة لتصفية الجماعات، ثم ابحث عن مدينة أو جماعة لرؤية الحدائق والشواطئ والأماكن السياحية القريبة.',
     region: 'تصفية حسب الجهة (اختياري)', allRegions: 'كل الجهات', city: 'المدينة أو الجماعة', loadingCommunes: 'جارٍ تحميل 1503 جماعة في المغرب…', search: 'بحث',
     radius: 'نطاق البحث', locate: '⌖ موقعي', walking: '▶ ابدأ التجول', stopWalking: '■ أوقف التجول', help: '! أحتاج إلى مساعدة', share: 'شارك موقعي', settings: 'الإعدادات واللغة', language: 'لغة الواجهة',
     privacy: 'يبقى موقعك على هذا الجهاز. يتلقى مزود الخريطة طلبات للمربعات المعروضة.', searchPlace: 'ابحث عن مكان أو فئة', all: 'الكل', green: 'حدائق ومساحات خضراء', visitor: 'ثقافة وإقامة وخدمات', beach: 'شواطئ', nearby: 'أماكن قريبة',

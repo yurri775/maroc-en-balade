@@ -49,11 +49,9 @@ end
 
 function osm2pgsql.process_way(object)
     if not is_relevant(object) then return end
-    if object.is_closed then
-        add(object, object:as_polygon():centroid())
-    else
-        add(object, object:as_point())
-    end
+    -- This table stores point geometries. Only closed ways can represent an
+    -- area here; open ways are not POIs with a representative point.
+    if object.is_closed then add(object, object:as_polygon():centroid()) end
 end
 
 function osm2pgsql.process_relation(object)

@@ -16,7 +16,7 @@ chmod +x backend/scripts/osm/import-morocco.sh
 backend/scripts/osm/import-morocco.sh
 ```
 
-Le script telecharge l'extrait public Geofabrik dans `~/osm-data`, donc hors du depot. Il utilise osm2pgsql et PostGIS pour charger les lieux nommes du Maroc : parcs, jardins, plages, sites touristiques et culturels, points de vue, reserves naturelles et hebergements. Les objets portant un tag Wikidata `Q...` valide sont conserves dans `places.wikidata_id`; cet identifiant sert a rapprocher les sources sans se fier uniquement au nom ou a la distance. Le 9 decembre 2026, le reimport a synchronise 8 150 lieux OSM, dont 285 avec un identifiant Wikidata. Pour remplir ou actualiser ces identifiants, relancer l'import national.
+Le script telecharge l'extrait public Geofabrik dans `~/osm-data`, donc hors du depot. Dans Docker Compose, le fichier PBF est conserve dans le volume `morocco-osm-data`. L’importeur utilise osm2pgsql et PostGIS pour charger les lieux nommes du Maroc : parcs, jardins, plages, sites touristiques et culturels, points de vue, reserves naturelles et hebergements. Les objets portant un tag Wikidata `Q...` valide sont conserves dans `places.wikidata_id`. La base n’est pas préremplie par le dépôt : après un import réussi, vérifie les nombres retournés par le script et la réponse de `GET /api/places`. Les chemins ouverts sont ignorés, car la table de lieux attend une géométrie ponctuelle; les nœuds et les chemins fermés (aires) fournissent les repères importés.
 
 `GET /api/places?lat=31.63&lon=-7.98&radius=8000` renvoie les lieux dans un rayon (metres). Le frontend envoie chaque recherche explicite au backend, qui interroge Nominatim avec un identifiant d'application, une restriction au Maroc, un cache en memoire de 500 requetes et un intervalle minimal d'une seconde. Il n'y a ni autocompletion ni requetes automatiques en lot. L'URL du fournisseur se configure avec `NOMINATIM_URL`. La politique est documentee sur [le site OSMF](https://operations.osmfoundation.org/policies/nominatim/).
 
@@ -24,7 +24,7 @@ Les donnees OSM sont sous licence ODbL. Conserver l'attribution visible `© Open
 
 ## Signalements et moderation
 
-Un signalement est rattache a un lieu, date, limite a 500 caracteres et enregistre avec l'etat `PENDING_REVIEW`. Les routes publiques n'exposent jamais le texte libre ; seuls les signalements valides et survenus dans les 30 derniers jours sont retournes sur la carte. Pour configurer la moderation, definir `MODERATION_API_KEY` avant le demarrage de Spring :
+Un signalement est rattache a un lieu, date, limite a 500 caracteres et enregistre avec l'etat `PENDING_REVIEW`. Les routes publiques n'exposent jamais le texte libre ; seuls les signalements valides et survenus dans les 30 derniers jours sont retournes sur la carte. L’interface Nginx limite les envois `POST /api/reports` à 10 par minute et par adresse IP (avec une courte marge pour les rafales). Pour configurer la moderation, definir `MODERATION_API_KEY` avant le demarrage de Spring :
 
 ```bash
 test -f .env || cp .env.example .env
