@@ -34,7 +34,7 @@ Les lieux touristiques, espaces verts et plages ne sont pas des évaluations de 
 - Dernier commit publié de référence : `47c1e87` — `Start mobile traveler experience`.
 - Pile actuelle : Angular 22 et TypeScript, Leaflet, Java 21 et Spring Boot, PostgreSQL avec PostGIS.
 - Frontend : accueil, explorateur, carte interactive, filtres de lieux, pages de signalement et de modération.
-- Données de lieux : pipeline national OpenStreetMap/Geofabrik; la dernière importation documentée contient 8 150 lieux nommés OSM. Overpass complète les résultats à la demande. Les réponses PostgreSQL sont filtrées géographiquement.
+- Données de lieux : pipeline national OpenStreetMap/Geofabrik; la dernière importation documentée contient 8 150 lieux nommés OSM. Overpass Afrique (`ovp.dresel.systems/api-af/interpreter`, extrait régional actualisé quotidiennement) complète les résultats à la demande; Private.coffee sert de repli. Les réponses PostgreSQL sont filtrées géographiquement.
 - Recherche : villes et géocodage restreint au Maroc; rayon réglable; filtre par région; liste locale des 1 503 communes avec recherche sensible aux accents et aux noms arabes. La liste est épinglée au commit `4ec363333fea43e712820e20f59532bac5df0b07` de `zkousama/morocco-communes`.
 - Signalements : liés à un lieu, date récente, état initial en attente; seuls les signalements publiés par la modération et encore récents sont publics. La modération utilise une clé d'administration. Vérifier le code et la documentation avant d'étendre ce flux.
 - Attribution : OpenStreetMap/ODbL et HCP/CC BY 4.0 sont affichés ou documentés selon les champs utilisés. Les photos et autres sources ont des licences distinctes à vérifier.

@@ -9,7 +9,7 @@ Priorité actuelle : Lot 2 — revue de l’explorateur et accessibilité. La s�
 ## Pile technique visée
 
 - Frontend : Angular et TypeScript
-- Carte et lieux : Leaflet, tuiles OpenStreetMap et résultats à proximité via Overpass, avec attribution visible
+- Carte et lieux : Leaflet, tuiles OpenStreetMap et résultats à proximité via Overpass Afrique (extrait régional actualisé quotidiennement), avec attribution visible
 - Backend : Java et Spring Boot
 - Base de données : PostgreSQL avec PostGIS
 - Environnement de développement : Docker

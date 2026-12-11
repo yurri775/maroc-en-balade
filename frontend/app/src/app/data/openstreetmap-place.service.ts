@@ -13,6 +13,7 @@ interface OverpassElement {
 
 interface OverpassResponse {
   elements?: OverpassElement[];
+  remark?: string;
 }
 
 interface CachedPlaces {
@@ -21,7 +22,7 @@ interface CachedPlaces {
 }
 
 const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
+  'https://ovp.dresel.systems/api-af/interpreter',
   'https://overpass.private.coffee/api/interpreter',
 ];
 const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
@@ -40,18 +41,13 @@ export class OpenStreetMapPlaceService {
 
     await this.waitForRequestSlot();
     const query = this.buildQuery(city, radiusMeters);
-    const response = await this.fetchOverpass(query, {
+    const result = await this.fetchOverpass(query, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: new URLSearchParams({ data: query }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
-    if (!response.ok) {
-      throw new Error(`OpenStreetMap a répondu avec le code ${response.status}.`);
-    }
-
-    const result = (await response.json()) as OverpassResponse;
     const places = (result.elements ?? [])
       .map((element) => this.toPlace(element))
       .filter((place): place is OsmPlace => place !== undefined)
@@ -67,19 +63,20 @@ export class OpenStreetMapPlaceService {
     return `
       [out:json][timeout:20];
       (
-        nwr(around:${radiusMeters},${lat},${lon})["leisure"~"^(park|garden|nature_reserve|beach_resort)$"];
-        nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(attraction|viewpoint|museum|gallery)$"];
-        nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(hotel|hostel|guest_house|motel|apartment|camp_site)$"];
-        nwr(around:${radiusMeters},${lat},${lon})["amenity"~"^(cafe|pharmacy|police)$"];
-        nwr(around:${radiusMeters},${lat},${lon})["railway"="station"];
-        nwr(around:${radiusMeters},${lat},${lon})["natural"="beach"];
+        nwr(around:${radiusMeters},${lat},${lon})["leisure"~"^(park|garden|nature_reserve|beach_resort)$"]["name"];
+        nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(attraction|viewpoint|museum|gallery)$"]["name"];
+        nwr(around:${radiusMeters},${lat},${lon})["tourism"~"^(hotel|hostel|guest_house|motel|apartment|camp_site)$"]["name"];
+        nwr(around:${radiusMeters},${lat},${lon})["amenity"~"^(cafe|pharmacy|police)$"]["name"];
+        nwr(around:${radiusMeters},${lat},${lon})["railway"="station"]["name"];
+        nwr(around:${radiusMeters},${lat},${lon})["natural"="beach"]["name"];
       );
       out center tags ${RESULT_LIMIT};
     `;
   }
 
-  private async fetchOverpass(query: string, init: RequestInit): Promise<Response> {
+  private async fetchOverpass(query: string, init: RequestInit): Promise<OverpassResponse> {
     let lastError: unknown;
+    let emptyResponse: OverpassResponse | undefined;
     for (const endpoint of OVERPASS_ENDPOINTS) {
       try {
         const response = await fetch(endpoint, {
@@ -87,12 +84,18 @@ export class OpenStreetMapPlaceService {
           body: new URLSearchParams({ data: query }),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
-        if (response.ok) return response;
-        lastError = new Error(`Overpass returned HTTP ${response.status}.`);
+        if (!response.ok) throw new Error(`Overpass returned HTTP ${response.status}.`);
+        const result = await response.json() as OverpassResponse;
+        if (!Array.isArray(result.elements)) throw new Error('Overpass returned an invalid response.');
+        if (result.elements.length > 0) return result;
+        if (result.remark) throw new Error(`Overpass query incomplete: ${result.remark}`);
+        emptyResponse = result;
+        lastError = undefined;
       } catch (error) {
         lastError = error;
       }
     }
+    if (emptyResponse && !lastError) return emptyResponse;
     throw lastError instanceof Error ? lastError : new Error('Overpass services are unavailable.');
   }
 
