@@ -8,14 +8,29 @@ import { MoroccoCommunesService, MoroccanCommune } from '../data/morocco-commune
 import { PublishedSafetyReport, ReportCategory, SafetyReportService } from '../data/safety-report.service';
 import { OsmPlace } from '../data/osm-place';
 import { MoroccoMapComponent } from '../shared/morocco-map';
+import { haversineDistanceMeters } from '../data/geo-distance';
+import { PlacePhotoService } from '../data/place-photo.service';
 
 type PlaceFilter = 'ALL' | 'GREEN' | 'VISITOR' | 'BEACH';
 import type { ExplorerLanguage } from './explorer-translations';
 
+const LAST_CITY_KEY = 'maroc-en-balade:last-offline-city:v1';
+
+function readLastCity(): MoroccanCity | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_CITY_KEY) ?? 'null') as MoroccanCity | null;
+    if (!saved || typeof saved.name !== 'string' || !Array.isArray(saved.coordinates)
+      || saved.coordinates.length !== 2 || !saved.coordinates.every(Number.isFinite)) return undefined;
+    const [latitude, longitude] = saved.coordinates;
+    if (latitude < 20 || latitude > 36 || longitude < -18 || longitude > -1) return undefined;
+    return { name: saved.name, aliases: [], coordinates: [latitude, longitude] };
+  } catch { return undefined; }
+}
+
 const FALLBACK_TEXT: Record<string, string> = {
   eyebrow: 'Carte participative · Maroc', title: 'Explorer les lieux', intro: 'Choisis une région pour filtrer les communes, puis recherche une ville ou commune pour voir les parcs, plages et lieux touristiques répertoriés autour d’elle.',
   region: 'Filtrer par région (facultatif)', allRegions: 'Toutes les régions', city: 'Ville ou commune', loadingCommunes: 'Chargement des communes…', search: 'Rechercher', radius: 'Rayon autour de la localité', locate: '⌖ Où je suis ?', walking: '▶ Je me balade', stopWalking: '■ Arrêter ma balade', help: '! Je suis perdu / mal à l’aise', share: 'Partager ma position', settings: 'Réglages et langue', language: 'Langue de l’interface',
-  privacy: 'La position reste sur cet appareil. Le fond cartographique charge les tuiles de la zone affichée.', searchPlace: 'Chercher un lieu ou une catégorie', all: 'Tout', green: 'Espaces verts', visitor: 'Culture, hébergements et services', beach: 'Plages', nearby: 'Lieux à proximité', sourceNote: 'Les catégories décrivent les données cartographiques; elles ne signifient pas qu’un lieu est sûr ou recommandé.', selectMap: 'Afficher sur la carte', osmCard: 'Voir la fiche OSM', noCity: 'Recherche une ville pour afficher les lieux répertoriés autour d’elle.', initialMessage: 'Recherche locale parmi les principales villes marocaines.',
+  privacy: 'La position reste sur cet appareil. Le fond cartographique charge les tuiles de la zone affichée.', searchPlace: 'Chercher un lieu ou une catégorie', all: 'Tout', green: 'Espaces verts', visitor: 'Culture, hébergements et services', beach: 'Plages', nearby: 'Lieux à proximité', sourceNote: 'Les catégories décrivent les données cartographiques; elles ne signifient pas qu’un lieu est sûr ou recommandé.', selectMap: 'Afficher sur la carte', osmCard: 'Voir la fiche OSM', noCity: 'Recherche une commune pour voir les lieux proches, ou un nom de lieu pour le chercher dans les données nationales importées.', globalEmpty: 'Aucun lieu nommé ne correspond à « {query} » dans la base nationale. Vérifie que l’import OSM est terminé.', previousSearch: 'Retour à la recherche précédente', initialMessage: 'Recherche locale parmi les principales villes marocaines.',
   mapCentered: 'Carte centrée sur {city}. Les lieux sont des catégories OSM, pas des avis de sécurité.', reportsUnavailable: 'Les signalements publiés ne sont pas disponibles.', placesUnavailable: 'Les sources de lieux sont indisponibles. Réessaie bientôt.', placesPartial: 'Une source de lieux est indisponible; les résultats peuvent être incomplets.', communesLoadFailed: 'La liste des communes est indisponible; recherche une localité manuellement.', reportDateInvalid: 'Choisis une date comprise dans les 30 derniers jours.', reportDescriptionInvalid: 'La description doit contenir entre 1 et 500 caractères.', reportSent: 'Signalement envoyé pour vérification.', reportFailed: 'Le signalement n’a pas pu être envoyé.',
 };
 
@@ -28,17 +43,22 @@ const FALLBACK_TEXT: Record<string, string> = {
 export class ExplorerPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly placeService = inject(OpenStreetMapPlaceService);
+  private readonly placePhotoService = inject(PlacePhotoService);
   private readonly backendPlaceService = inject(BackendPlaceService);
   private readonly geocoder = inject(MoroccoGeocoderService);
   private readonly communesService = inject(MoroccoCommunesService);
   private readonly safetyReportService = inject(SafetyReportService);
-  city = this.route.snapshot.queryParamMap.get('ville') ?? '';
+  city = this.route.snapshot.queryParamMap.get('ville') ?? readLastCity()?.name ?? '';
   readonly language = signal<ExplorerLanguage>(this.readLanguage());
   readonly translations = signal<Record<string, string>>(FALLBACK_TEXT);
-  selectedCity: MoroccanCity | undefined = findMoroccanCity(this.city);
+  selectedCity: MoroccanCity | undefined = findMoroccanCity(this.city)
+    ?? (this.city === readLastCity()?.name ? readLastCity() : undefined);
   message = '';
   readonly places = signal<OsmPlace[]>([]);
   readonly communes = signal<MoroccanCommune[]>([]);
+  readonly communeSuggestions = signal<MoroccanCommune[]>([]);
+  readonly searchHistory = signal<MoroccanCity[]>([]);
+  readonly previousSearchCity = computed(() => this.searchHistory().at(-1)?.name ?? '');
   readonly selectedRegion = signal('');
   readonly regions = computed(() => {
     const unique = new Map(this.communes().map((commune) => [commune.regionCode, commune.regionName]));
@@ -54,6 +74,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
   });
   readonly selectedFilter = signal<PlaceFilter>('ALL');
   readonly placeQuery = signal('');
+  readonly globalSearchActive = signal(false);
   readonly selectedPlaceId = signal<string | null>(null);
   readonly radiusKm = signal(8);
   readonly filteredPlaces = computed(() => {
@@ -64,7 +85,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
         || (filter === 'GREEN' && place.kind === 'green-space')
         || (filter === 'BEACH' && place.kind === 'beach')
         || (filter === 'VISITOR' && place.kind === 'visitor-place');
-      const matchesQuery = !query
+      const matchesQuery = this.globalSearchActive() || !query
         || this.normalizeName(place.name).includes(query)
         || this.normalizeName(place.category).includes(query);
       return matchesKind && matchesQuery;
@@ -115,7 +136,11 @@ export class ExplorerPage implements OnInit, OnDestroy {
   readonly shareMessage = signal('');
   private watchId: number | null = null;
   private searchGeneration = 0;
+  private suggestionGeneration = 0;
   private placesGeneration = 0;
+  private globalSearchGeneration = 0;
+  private globalPlaceSearchTimer: number | null = null;
+  private globalPlaceSearchAbort?: AbortController;
   private messageKey = '';
   private messageValue = '';
   private locationMessageKey = '';
@@ -227,6 +252,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelGlobalPlaceSearch();
     if (this.watchId !== null) navigator.geolocation?.clearWatch(this.watchId);
     window.removeEventListener('online', this.updateNetworkStatus);
     window.removeEventListener('offline', this.updateNetworkStatus);
@@ -316,14 +342,7 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   private coordinateDistanceMeters(from: [number, number], to: [number, number]): number {
-    const radians = Math.PI / 180;
-    const latitudeDelta = (to[0] - from[0]) * radians;
-    const longitudeDelta = (to[1] - from[1]) * radians;
-    const fromLatitude = from[0] * radians;
-    const toLatitude = to[0] * radians;
-    const value = Math.sin(latitudeDelta / 2) ** 2
-      + Math.cos(fromLatitude) * Math.cos(toLatitude) * Math.sin(longitudeDelta / 2) ** 2;
-    return 2 * 6_371_000 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    return haversineDistanceMeters(from, to);
   }
 
   ngOnInit(): void {
@@ -336,11 +355,17 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   setRegion(regionCode: string): void {
+    this.cancelGlobalPlaceSearch();
     this.searchGeneration++;
     this.placesGeneration++;
+    this.suggestionGeneration++;
     this.loadingPlaces.set(false);
+    this.communeSuggestions.set([]);
     this.selectedRegion.set(this.regions().some((region) => region.code === regionCode) ? regionCode : '');
     this.city = '';
+    this.placeQuery.set('');
+    this.globalSearchActive.set(false);
+    this.selectedPlaceId.set(null);
     this.selectedCity = undefined;
     this.places.set([]);
     this.reports.set([]);
@@ -354,9 +379,17 @@ export class ExplorerPage implements OnInit, OnDestroy {
       return;
     }
     const generation = ++this.searchGeneration;
+    this.cancelGlobalPlaceSearch();
+    this.suggestionGeneration++;
+    this.communeSuggestions.set([]);
     const query = city.trim();
     if (!query) {
+      this.suggestionGeneration++;
+      this.communeSuggestions.set([]);
       this.city = '';
+      this.placeQuery.set('');
+      this.globalSearchActive.set(false);
+      this.selectedPlaceId.set(null);
       this.selectedCity = undefined;
       this.places.set([]);
       this.reports.set([]);
@@ -393,13 +426,22 @@ export class ExplorerPage implements OnInit, OnDestroy {
     if (!result) {
       this.city = query;
       this.selectedCity = undefined;
+      this.placeQuery.set('');
+      this.globalSearchActive.set(false);
+      this.selectedPlaceId.set(null);
       this.places.set([]);
       this.reports.set([]);
       this.setTranslatedMessage('cityNotFound');
       return;
     }
 
+    this.rememberCurrentSearch(result);
+    this.suggestionGeneration++;
+    this.communeSuggestions.set([]);
     this.city = result.name;
+    this.placeQuery.set('');
+    this.globalSearchActive.set(false);
+    this.selectedPlaceId.set(null);
     this.selectedCity = result;
     this.places.set([]);
     this.reports.set([]);
@@ -407,8 +449,125 @@ export class ExplorerPage implements OnInit, OnDestroy {
     void this.loadPlaces(result);
   }
 
+  async updateCommuneSuggestions(query: string): Promise<void> {
+    const generation = ++this.suggestionGeneration;
+    if (query.trim().length < 2 || this.communesLoading()) {
+      this.communeSuggestions.set([]);
+      return;
+    }
+    try {
+      const suggestions = await this.communesService.suggest(query, this.selectedRegion());
+      if (generation === this.suggestionGeneration) this.communeSuggestions.set(suggestions);
+    } catch {
+      if (generation === this.suggestionGeneration) this.communeSuggestions.set([]);
+    }
+  }
+
+  selectCommuneSuggestion(commune: MoroccanCommune, input: HTMLInputElement): void {
+    input.value = `${commune.name} — ${commune.regionName}`;
+    this.communeSuggestions.set([]);
+    void this.onSearch(new Event('submit'), input.value);
+  }
+
+  returnToPreviousSearch(): void {
+    const history = this.searchHistory();
+    const previous = history.at(-1);
+    if (!previous || this.loadingPlaces()) return;
+    this.searchHistory.set(history.slice(0, -1));
+    this.searchGeneration++;
+    this.suggestionGeneration++;
+    this.communeSuggestions.set([]);
+    this.city = previous.name;
+    this.selectedCity = previous;
+    this.selectedPlaceId.set(null);
+    this.places.set([]);
+    this.reports.set([]);
+    this.setTranslatedMessage('mapCentered', previous.name);
+    void this.loadPlaces(previous);
+  }
+
+  private rememberCurrentSearch(next: MoroccanCity): void {
+    const current = this.selectedCity;
+    if (!current || (current.coordinates[0] === next.coordinates[0]
+      && current.coordinates[1] === next.coordinates[1])) return;
+    this.searchHistory.update((history) => [...history, current].slice(-10));
+  }
+
   retryPlaces(): void {
     if (this.selectedCity) void this.loadPlaces(this.selectedCity);
+    else if (this.placeQuery().trim().length >= 2) {
+      void this.loadNationalPlaces(this.placeQuery().trim(), ++this.globalSearchGeneration);
+    }
+  }
+
+  onPlaceQueryChanged(query: string): void {
+    this.placeQuery.set(query);
+    if (this.selectedCity) return;
+    this.cancelGlobalPlaceSearch();
+    this.globalSearchActive.set(false);
+    this.selectedPlaceId.set(null);
+    this.places.set([]);
+    const generation = this.globalSearchGeneration;
+    const normalized = query.trim();
+    if (normalized.length < 2) {
+      this.places.set([]);
+      this.setPlacesError();
+      this.loadingPlaces.set(false);
+      return;
+    }
+    this.globalPlaceSearchTimer = window.setTimeout(() => {
+      this.globalPlaceSearchTimer = null;
+      void this.loadNationalPlaces(normalized, generation);
+    }, 300);
+  }
+
+  private async loadNationalPlaces(query: string, generation: number): Promise<void> {
+    if (generation !== this.globalSearchGeneration) return;
+    this.globalPlaceSearchAbort?.abort();
+    const controller = new AbortController();
+    this.globalPlaceSearchAbort = controller;
+    this.loadingPlaces.set(true);
+    this.setPlacesError();
+    try {
+      const results = await this.backendPlaceService.searchByName(query, controller.signal);
+      if (generation !== this.globalSearchGeneration) return;
+      this.places.set(results);
+      this.reports.set([]);
+      this.globalSearchActive.set(true);
+      void this.enrichPlacePhotos(results, () => generation === this.globalSearchGeneration);
+    } catch {
+      if (generation === this.globalSearchGeneration && !controller.signal.aborted) {
+        this.places.set([]);
+        this.globalSearchActive.set(false);
+        this.setPlacesError('placesUnavailable');
+      }
+    } finally {
+      if (generation === this.globalSearchGeneration) this.loadingPlaces.set(false);
+    }
+  }
+
+  private cancelGlobalPlaceSearch(invalidate = true): void {
+    if (invalidate) this.globalSearchGeneration++;
+    if (this.globalPlaceSearchTimer !== null) {
+      window.clearTimeout(this.globalPlaceSearchTimer);
+      this.globalPlaceSearchTimer = null;
+    }
+    this.globalPlaceSearchAbort?.abort();
+    this.globalPlaceSearchAbort = undefined;
+  }
+
+  private async enrichPlacePhotos(places: OsmPlace[], isCurrent: () => boolean): Promise<void> {
+    try {
+      const enriched = await this.placePhotoService.attachPhotos(places);
+      if (!isCurrent()) return;
+      const photos = new Map(enriched.filter((place) => place.photo).map((place) => [place.id, place.photo!]));
+      this.places.update((current) => current.map((place) => {
+        const photo = photos.get(place.id);
+        return photo ? { ...place, photo } : place;
+      }));
+    } catch {
+      // Photos are optional; keep map and search results available.
+    }
   }
 
   setRadius(value: string): void {
@@ -462,36 +621,94 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   private async loadPlaces(city: MoroccanCity, radiusMeters = this.radiusKm() * 1_000): Promise<void> {
+    this.cancelGlobalPlaceSearch();
+    this.globalSearchActive.set(false);
     const generation = ++this.placesGeneration;
     this.loadingPlaces.set(true);
     this.setPlacesError();
-    const [osmResult, backendResult, reportResult] = await Promise.allSettled([
-      this.placeService.findNearbyPlaces(city, radiusMeters),
-      this.backendPlaceService.findNearbyPlaces(city, radiusMeters),
-      this.safetyReportService.findPublishedNearby(city, Math.min(radiusMeters * 2, 100_000)),
-    ]);
+    let backendPlaces: OsmPlace[] = [];
+    let osmPlaces: OsmPlace[] = [];
+    let backendSettled = false;
+    let osmSettled = false;
+    const photoRequests = new Set<string>();
 
-    if (generation !== this.placesGeneration) return;
+    const isCurrent = () => generation === this.placesGeneration;
+    const rememberCity = () => {
+      try { localStorage.setItem(LAST_CITY_KEY, JSON.stringify(city)); } catch { /* Optional offline convenience. */ }
+    };
+    const enrichUnseenPhotos = (places: OsmPlace[]) => {
+      const unseen = places.filter((place) => !photoRequests.has(place.id));
+      for (const place of unseen) photoRequests.add(place.id);
+      if (unseen.length > 0) void this.enrichPlacePhotos(unseen, isCurrent);
+    };
+    const publishPlaces = () => {
+      if (!isCurrent()) return;
+      const backendOsmIds = new Set(
+        backendPlaces
+          .filter((place) => place.osmType && place.osmId !== undefined)
+          .map((place) => `${place.osmType}/${place.osmId}`),
+      );
+      const backendWikidataIds = new Set(
+        backendPlaces.map((place) => place.wikidataId).filter((value): value is string => Boolean(value)),
+      );
+      const additionalOsmPlaces = osmPlaces.filter((place) =>
+        !this.hasBackendMatch(place, backendOsmIds, backendWikidataIds, backendPlaces));
+      const mergedPlaces = [...backendPlaces, ...additionalOsmPlaces];
+      this.places.set(mergedPlaces);
+      if (mergedPlaces.length > 0) {
+        this.loadingPlaces.set(false);
+        enrichUnseenPhotos(mergedPlaces);
+      }
+    };
 
-    const osmPlaces = osmResult.status === 'fulfilled' ? osmResult.value : [];
-    const backendPlaces = backendResult.status === 'fulfilled' ? backendResult.value : [];
-    const publishedReports = reportResult.status === 'fulfilled' ? reportResult.value : [];
-    this.reports.set(publishedReports);
-    this.reportsMayBeCapped.set(publishedReports.length >= 200);
-    this.setReportsError(reportResult.status === 'rejected' ? 'reportsUnavailable' : '');
-    const backendOsmIds = new Set(
-      backendPlaces
-        .filter((place) => place.osmType && place.osmId !== undefined)
-        .map((place) => `${place.osmType}/${place.osmId}`),
-    );
-    const backendWikidataIds = new Set(
-      backendPlaces.map((place) => place.wikidataId).filter((value): value is string => Boolean(value)),
-    );
-    this.places.set([
-      ...backendPlaces,
-      ...osmPlaces.filter((place) =>
-        !this.hasBackendMatch(place, backendOsmIds, backendWikidataIds, backendPlaces)),
-    ]);
+    const backendRequest = this.backendPlaceService.findNearbyPlaces(city, radiusMeters)
+      .then((places) => {
+        if (!isCurrent()) return places;
+        backendPlaces = places;
+        backendSettled = true;
+        rememberCity();
+        publishPlaces();
+        return places;
+      }, (error: unknown) => {
+        backendSettled = true;
+        if (isCurrent()) {
+          publishPlaces();
+          if (osmSettled && osmPlaces.length === 0) this.setPlacesError('placesUnavailable');
+        }
+        throw error;
+      });
+
+    const osmRequest = this.placeService.findNearbyPlaces(city, radiusMeters)
+      .then((places) => {
+        if (!isCurrent()) return places;
+        osmPlaces = places;
+        osmSettled = true;
+        rememberCity();
+        publishPlaces();
+        return places;
+      }, (error: unknown) => {
+        osmSettled = true;
+        if (isCurrent()) {
+          publishPlaces();
+          if (backendSettled && backendPlaces.length === 0) this.setPlacesError('placesUnavailable');
+        }
+        throw error;
+      });
+
+    void this.safetyReportService
+      .findPublishedNearby(city, Math.min(radiusMeters * 2, 100_000))
+      .then((reports) => {
+        if (!isCurrent()) return;
+        this.reports.set(reports);
+        this.reportsMayBeCapped.set(reports.length >= 200);
+        this.setReportsError();
+      })
+      .catch(() => {
+        if (isCurrent()) this.setReportsError('reportsUnavailable');
+      });
+
+    const [osmResult, backendResult] = await Promise.allSettled([osmRequest, backendRequest]);
+    if (!isCurrent()) return;
 
     if (osmResult.status === 'rejected' && backendResult.status === 'rejected') {
       this.setPlacesError('placesUnavailable');
@@ -540,13 +757,6 @@ export class ExplorerPage implements OnInit, OnDestroy {
   }
 
   private distanceMeters(left: OsmPlace, right: OsmPlace): number {
-    const radians = Math.PI / 180;
-    const latitudeDelta = (right.lat - left.lat) * radians;
-    const longitudeDelta = (right.lon - left.lon) * radians;
-    const leftLatitude = left.lat * radians;
-    const rightLatitude = right.lat * radians;
-    const value = Math.sin(latitudeDelta / 2) ** 2
-      + Math.cos(leftLatitude) * Math.cos(rightLatitude) * Math.sin(longitudeDelta / 2) ** 2;
-    return 2 * 6_371_000 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    return haversineDistanceMeters([left.lat, left.lon], [right.lat, right.lon]);
   }
 }

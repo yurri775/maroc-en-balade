@@ -2,6 +2,7 @@ package ma.marocbalade.api;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import ma.marocbalade.domain.Place;
@@ -37,6 +38,18 @@ public class PlacesController {
             return placeRepository.findNearby(lat, lon, radius);
         }
         return placeRepository.findAll();
+    }
+
+    @GetMapping("/api/places/search")
+    public List<Place> searchByName(@RequestParam String q, @RequestParam(defaultValue = "40") int limit) {
+        String query = q == null ? "" : q.trim().replaceAll("\\s+", " ");
+        if (query.length() < 2 || query.length() > 100) {
+            throw new IllegalArgumentException("q must contain between 2 and 100 characters");
+        }
+        if (limit < 1 || limit > 100) {
+            throw new IllegalArgumentException("limit must be between 1 and 100");
+        }
+        return placeRepository.searchByName(query, limit);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -33,7 +33,7 @@ Sprints prévus sur deux semaines, à adapter selon le temps disponible. Chaque 
 | 9 | API Spring Boot | Terminé | API REST démarrée et endpoint de santé vérifié |
 | 10 | PostgreSQL | Terminé | Lieux écrits et lus depuis PostgreSQL via JDBC |
 | 11 | PostGIS et import national OSM | À vérifier | Le pipeline est écrit; l’import local a échoué et doit être relancé puis contrôlé |
-| 12 | Intégration frontend/backend | À vérifier | Angular charge les lieux PostgreSQL et les combine avec OSM |
+| 12 | Intégration frontend/backend | À vérifier | Recherche nationale par nom via trigrammes Postgres; suggestions par trie, pile de retour, file Overpass et distances géographiques |
 | 13 | Contributions et modération | En cours | Soumission, file privée de revue et publication protégée |
 | 14 | Régions et limites administratives | À faire | Afficher les limites des régions et communes |
 | 15 | Modération et confiance | À faire | Retrait, contestation, expiration et transparence |
@@ -254,7 +254,7 @@ Installer PostgreSQL, comprendre le schéma relationnel et lire les lieux depuis
 - [x] Créer la base `maroc_balade` et l'utilisateur applicatif `maroc_app`.
 - [x] Créer la table `places` avec contraintes de coordonnées et de catégorie.
 - [x] Lire les lieux avec `GET /api/places` via `JdbcTemplate`.
-- [x] Ajouter `POST /api/places` avec validation et retour HTTP 201.
+- [x] Garder la création libre de lieux hors de l’API publique; charger les lieux ouverts via l’import OSM.
 - [x] Vérifier la connexion, la création du schéma et la réponse `[]` quand la table est vide.
 - [x] Garder le démarrage sans PostgreSQL possible si le profil `postgres` n'est pas activé.
 

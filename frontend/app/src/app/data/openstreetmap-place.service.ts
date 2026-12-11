@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MoroccanCity } from './morocco-cities';
 import { OsmPlace } from './osm-place';
+import { haversineDistanceMeters } from './geo-distance';
 
 interface OverpassElement {
   type: 'node' | 'way' | 'relation';
@@ -26,6 +27,7 @@ const OVERPASS_ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
+const CACHE_PREFIX = 'maroc-en-balade:osm-places:v7:';
 const RESULT_LIMIT = 80;
 const MIN_REQUEST_INTERVAL_MS = 1_000;
 const REQUEST_TIMEOUT_MS = 45_000;
@@ -33,29 +35,42 @@ const REQUEST_TIMEOUT_MS = 45_000;
 @Injectable({ providedIn: 'root' })
 export class OpenStreetMapPlaceService {
   private lastRequestAt = 0;
+  private requestQueue: Promise<void> = Promise.resolve();
 
   async findNearbyPlaces(city: MoroccanCity, radiusMeters: number): Promise<OsmPlace[]> {
-    const cacheKey = this.cacheKey(city, radiusMeters);
-    const cached = this.readCache(cacheKey);
-    if (cached) return cached;
+    return this.enqueue(async () => {
+      const cacheKey = this.cacheKey(city, radiusMeters);
+      const cached = this.readCache(cacheKey);
+      if (cached) return cached;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        const saved = this.readCache(cacheKey, true);
+        if (saved) return saved;
+      }
 
-    await this.waitForRequestSlot();
-    const query = this.buildQuery(city, radiusMeters);
-    const result = await this.fetchOverpass(query, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: new URLSearchParams({ data: query }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      try {
+        await this.waitForRequestSlot();
+        const query = this.buildQuery(city, radiusMeters);
+        const result = await this.fetchOverpass(query, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: new URLSearchParams({ data: query }),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+
+        const places = (result.elements ?? [])
+          .map((element) => this.toPlace(element))
+          .filter((place): place is OsmPlace => place !== undefined)
+          .sort((left, right) => this.distanceFrom(city, left) - this.distanceFrom(city, right))
+          .slice(0, 40);
+
+        this.writeCache(cacheKey, places);
+        return places;
+      } catch (error) {
+        const saved = this.readCache(cacheKey, true);
+        if (saved) return saved;
+        throw error;
+      }
     });
-
-    const places = (result.elements ?? [])
-      .map((element) => this.toPlace(element))
-      .filter((place): place is OsmPlace => place !== undefined)
-      .sort((left, right) => this.distanceFrom(city, left) - this.distanceFrom(city, right))
-      .slice(0, 40);
-
-    if (places.length > 0) this.writeCache(cacheKey, places);
-    return places;
   }
 
   private buildQuery(city: MoroccanCity, radiusMeters: number): string {
@@ -117,6 +132,8 @@ export class OpenStreetMapPlaceService {
         osmType: element.type,
         osmId: element.id,
         wikidataId: this.wikidataId(tags['wikidata']),
+        wikimediaCommons: this.commonsFile(tags['wikimedia_commons']),
+        wikimediaCommonsCategory: this.commonsCategory(tags['wikimedia_commons']),
         sourceLabel: 'OpenStreetMap',
         sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
       };
@@ -133,6 +150,8 @@ export class OpenStreetMapPlaceService {
         osmType: element.type,
         osmId: element.id,
         wikidataId: this.wikidataId(tags['wikidata']),
+        wikimediaCommons: this.commonsFile(tags['wikimedia_commons']),
+        wikimediaCommonsCategory: this.commonsCategory(tags['wikimedia_commons']),
         sourceLabel: 'OpenStreetMap',
         sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
       };
@@ -149,6 +168,8 @@ export class OpenStreetMapPlaceService {
         osmType: element.type,
         osmId: element.id,
         wikidataId: this.wikidataId(tags['wikidata']),
+        wikimediaCommons: this.commonsFile(tags['wikimedia_commons']),
+        wikimediaCommonsCategory: this.commonsCategory(tags['wikimedia_commons']),
         sourceLabel: 'OpenStreetMap',
         sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
       };
@@ -166,6 +187,8 @@ export class OpenStreetMapPlaceService {
         osmType: element.type,
         osmId: element.id,
         wikidataId: this.wikidataId(tags['wikidata']),
+        wikimediaCommons: this.commonsFile(tags['wikimedia_commons']),
+        wikimediaCommonsCategory: this.commonsCategory(tags['wikimedia_commons']),
         sourceLabel: 'OpenStreetMap',
         sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
       };
@@ -213,21 +236,28 @@ export class OpenStreetMapPlaceService {
     return value && /^Q\d+$/.test(value) ? value : undefined;
   }
 
+  private commonsFile(value: string | undefined): string | undefined {
+    if (!value || /^(category|creator|data):/i.test(value)) return undefined;
+    return value.replace(/^file:/i, '').trim() || undefined;
+  }
+
+  private commonsCategory(value: string | undefined): string | undefined {
+    if (!value || !/^category:/i.test(value)) return undefined;
+    return value.replace(/^category:/i, '').trim() || undefined;
+  }
+
   private distanceFrom(city: MoroccanCity, place: OsmPlace): number {
-    const [lat, lon] = city.coordinates;
-    const radians = Math.PI / 180;
-    const latDifference = (place.lat - lat) * radians;
-    const lonDifference = (place.lon - lon) * radians;
-    const startLatitude = lat * radians;
-    const endLatitude = place.lat * radians;
-    const value =
-      Math.sin(latDifference / 2) ** 2 +
-      Math.cos(startLatitude) * Math.cos(endLatitude) * Math.sin(lonDifference / 2) ** 2;
-    return 2 * 6_371_000 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    return haversineDistanceMeters(city.coordinates, [place.lat, place.lon]);
+  }
+
+  private enqueue<T>(request: () => Promise<T>): Promise<T> {
+    const queued = this.requestQueue.then(request, request);
+    this.requestQueue = queued.then(() => undefined, () => undefined);
+    return queued;
   }
 
   private cacheKey(city: MoroccanCity, radiusMeters: number): string {
-    return `maroc-en-balade:osm-places:v5:${city.name.toLocaleLowerCase('fr')}:${radiusMeters}`;
+    return `${CACHE_PREFIX}${city.coordinates[0]}:${city.coordinates[1]}:${radiusMeters}`;
   }
 
   private async waitForRequestSlot(): Promise<void> {
@@ -236,13 +266,13 @@ export class OpenStreetMapPlaceService {
     this.lastRequestAt = Date.now();
   }
 
-  private readCache(key: string): OsmPlace[] | undefined {
+  private readCache(key: string, allowStale = false): OsmPlace[] | undefined {
     try {
-      const cached = sessionStorage.getItem(key);
+      const cached = localStorage.getItem(key);
       if (!cached) return undefined;
       const parsed = JSON.parse(cached) as CachedPlaces;
-      if (Date.now() - parsed.savedAt > CACHE_DURATION_MS) {
-        sessionStorage.removeItem(key);
+      if (!Array.isArray(parsed.places)) return undefined;
+      if (!allowStale && Date.now() - parsed.savedAt > CACHE_DURATION_MS) {
         return undefined;
       }
       return parsed.places;
@@ -254,9 +284,23 @@ export class OpenStreetMapPlaceService {
   private writeCache(key: string, places: OsmPlace[]): void {
     try {
       const cached: CachedPlaces = { savedAt: Date.now(), places };
-      sessionStorage.setItem(key, JSON.stringify(cached));
+      localStorage.setItem(key, JSON.stringify(cached));
     } catch {
-      // The map still works when browser storage is disabled or full.
+      try {
+        const oldEntries = Object.keys(localStorage)
+          .filter((entry) => entry.startsWith(CACHE_PREFIX))
+          .map((entry) => {
+            try { return { entry, savedAt: (JSON.parse(localStorage.getItem(entry) ?? '{}') as CachedPlaces).savedAt ?? 0 }; }
+            catch { return { entry, savedAt: 0 }; }
+          })
+          .sort((left, right) => left.savedAt - right.savedAt);
+        for (const old of oldEntries.slice(0, Math.max(1, Math.ceil(oldEntries.length / 4)))) {
+          localStorage.removeItem(old.entry);
+        }
+        localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), places } satisfies CachedPlaces));
+      } catch {
+        // The current results stay usable when browser storage is disabled or full.
+      }
     }
   }
 }

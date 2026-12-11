@@ -16,11 +16,22 @@ interface CommuneDataset {
   communes: MoroccanCommune[];
 }
 
+interface CommuneTrieNode {
+  children: Map<string, CommuneTrieNode>;
+  communes: MoroccanCommune[];
+}
+
+interface CommuneSearchIndex {
+  root: CommuneTrieNode;
+  exact: Map<string, MoroccanCommune[]>;
+}
+
 const REQUEST_TIMEOUT_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class MoroccoCommunesService {
   private dataset?: Promise<MoroccanCommune[]>;
+  private searchIndex?: Promise<CommuneSearchIndex>;
 
   async list(): Promise<MoroccanCommune[]> {
     if (!this.dataset) {
@@ -35,19 +46,77 @@ export class MoroccoCommunesService {
   async findPlace(query: string, regionCode = ''): Promise<MoroccanCity | undefined> {
     const search = normalize(query);
     if (!search) return undefined;
-    const communes = await this.list();
-    const matches = communes.filter((item) => !regionCode || item.regionCode === regionCode);
-    const commune = matches.find((item) =>
-      normalize(item.name) === search
-      || normalize(`${item.name} — ${item.regionName}`) === search
-      || normalize(item.nameArabic) === search,
-    );
+    const index = await this.getSearchIndex();
+    const commune = (index.exact.get(search) ?? []).find((item) => !regionCode || item.regionCode === regionCode);
     if (!commune || commune.latitude === null || commune.longitude === null) return undefined;
     return {
       name: commune.name,
       aliases: [],
       coordinates: [commune.latitude, commune.longitude],
     };
+  }
+
+  async suggest(query: string, regionCode = '', limit = 8): Promise<MoroccanCommune[]> {
+    const prefix = normalize(query);
+    if (prefix.length < 2 || !Number.isInteger(limit) || limit < 1) return [];
+    let node = (await this.getSearchIndex()).root;
+    for (const character of prefix) {
+      const child = node.children.get(character);
+      if (!child) return [];
+      node = child;
+    }
+
+    const suggestions: MoroccanCommune[] = [];
+    const seen = new Set<string>();
+    const visit = (current: CommuneTrieNode): void => {
+      for (const commune of current.communes) {
+        if (suggestions.length >= limit) return;
+        if ((regionCode && commune.regionCode !== regionCode) || seen.has(commune.code)) continue;
+        seen.add(commune.code);
+        suggestions.push(commune);
+      }
+      for (const child of current.children.values()) {
+        if (suggestions.length >= limit) return;
+        visit(child);
+      }
+    };
+    visit(node);
+    return suggestions;
+  }
+
+  private async getSearchIndex(): Promise<CommuneSearchIndex> {
+    if (!this.searchIndex) {
+      this.searchIndex = this.list().then((communes) => {
+        const root: CommuneTrieNode = { children: new Map(), communes: [] };
+        const exact = new Map<string, MoroccanCommune[]>();
+        for (const commune of communes) {
+          const names = [commune.name, commune.nameArabic, `${commune.name} — ${commune.regionName}`];
+          for (const name of names) {
+            const normalizedName = normalize(name);
+            if (!normalizedName) continue;
+            const matches = exact.get(normalizedName) ?? [];
+            if (!matches.some((match) => match.code === commune.code)) matches.push(commune);
+            exact.set(normalizedName, matches);
+
+            let node = root;
+            for (const character of normalizedName) {
+              let child = node.children.get(character);
+              if (!child) {
+                child = { children: new Map(), communes: [] };
+                node.children.set(character, child);
+              }
+              node = child;
+              node.communes.push(commune);
+            }
+          }
+        }
+        return { root, exact };
+      }).catch((error: unknown) => {
+        this.searchIndex = undefined;
+        throw error;
+      });
+    }
+    return this.searchIndex;
   }
 
   private async load(): Promise<MoroccanCommune[]> {

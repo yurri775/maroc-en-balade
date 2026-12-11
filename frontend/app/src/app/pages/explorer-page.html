@@ -15,7 +15,7 @@
     <label for="explorer-city">{{ t('city') }}</label>
     @if (communesLoading()) { <p class="commune-loading" role="status">{{ t('loadingCommunes') }}</p> }
     <div class="search-row">
-      <input #cityInput id="explorer-city" type="search" list="moroccan-communes" [value]="city" [placeholder]="language() === 'en' ? 'e.g. Marrakech or Chefchaouen' : language() === 'es' ? 'Ej. Marrakech o Chefchaouen' : language() === 'ar' ? 'مثال: مراكش أو شفشاون' : 'Ex. Marrakech ou Chefchaouen'" />
+      <input #cityInput id="explorer-city" type="search" list="moroccan-communes" [value]="city" (input)="updateCommuneSuggestions(cityInput.value)" [placeholder]="language() === 'en' ? 'e.g. Marrakech or Chefchaouen' : language() === 'es' ? 'Ej. Marrakech o Chefchaouen' : language() === 'ar' ? 'مثال: مراكش أو شفشاون' : 'Ex. Marrakech ou Chefchaouen'" />
       <datalist id="moroccan-communes">
         @for (commune of availableCommunes(); track commune.code) {
           <option [value]="commune.name + ' — ' + commune.regionName" [label]="commune.nameArabic"></option>
@@ -23,7 +23,17 @@
       </datalist>
       <button type="submit" [disabled]="loadingPlaces()">{{ t('search') }}</button>
     </div>
+    @if (communeSuggestions().length) {
+      <ul class="commune-suggestions" role="listbox" aria-label="{{ t('city') }}">
+        @for (commune of communeSuggestions(); track commune.code) {
+          <li><button type="button" role="option" (click)="selectCommuneSuggestion(commune, cityInput)">{{ commune.name }} — {{ commune.regionName }}</button></li>
+        }
+      </ul>
+    }
     <p class="search-message" aria-live="polite">{{ message }}</p>
+    @if (previousSearchCity()) {
+      <button type="button" class="previous-search" [disabled]="loadingPlaces()" (click)="returnToPreviousSearch()">{{ t('previousSearch') }} · {{ previousSearchCity() }}</button>
+    }
     @if (offline()) { <p class="offline-message" role="status">{{ t('offlineNotice') }}</p> }
     <p class="commune-attribution">Communes et noms : HCP, via <a href="https://github.com/zkousama/morocco-communes/tree/4ec363333fea43e712820e20f59532bac5df0b07" target="_blank" rel="noopener noreferrer">Morocco communes</a> (CC BY 4.0). Coordonnées cartographiques : OpenStreetMap (ODbL).</p>
     @if (communeDataError()) { <p class="search-message" role="status">{{ communeDataError() }}</p> }
@@ -151,22 +161,20 @@
           <p class="urgent-links">{{ t('urgentNow') }} <a href="tel:19">{{ t('police') }}</a> · <a href="tel:15">{{ t('civilProtection') }}</a></p>
         </article>
       }
-      @if (selectedCity) {
-        <label class="place-search-label" for="place-search">{{ t('searchPlace') }}</label>
-        <input #placeSearch id="place-search" class="place-search" type="search" [value]="placeQuery()" (input)="placeQuery.set(placeSearch.value)" [placeholder]="t('searchPlacePlaceholder')" />
-        <div class="place-filters" role="group" aria-label="{{ t('filterGroup') }}">
-          <button type="button" [class.active]="selectedFilter() === 'ALL'" [attr.aria-pressed]="selectedFilter() === 'ALL'" (click)="setFilter('ALL')">{{ t('all') }} <span>{{ placeCounts().ALL }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'GREEN'" [attr.aria-pressed]="selectedFilter() === 'GREEN'" (click)="setFilter('GREEN')">{{ t('green') }} <span>{{ placeCounts().GREEN }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'VISITOR'" [attr.aria-pressed]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">{{ t('visitor') }} <span>{{ placeCounts().VISITOR }}</span></button>
-          <button type="button" [class.active]="selectedFilter() === 'BEACH'" [attr.aria-pressed]="selectedFilter() === 'BEACH'" (click)="setFilter('BEACH')">{{ t('beach') }} <span>{{ placeCounts().BEACH }}</span></button>
-        </div>
-      }
+      <label class="place-search-label" for="place-search">{{ t('searchPlace') }}</label>
+      <input #placeSearch id="place-search" class="place-search" type="search" maxlength="100" [value]="placeQuery()" (input)="onPlaceQueryChanged(placeSearch.value)" [placeholder]="t('searchPlacePlaceholder')" />
+      <div class="place-filters" role="group" aria-label="{{ t('filterGroup') }}">
+        <button type="button" [class.active]="selectedFilter() === 'ALL'" [attr.aria-pressed]="selectedFilter() === 'ALL'" (click)="setFilter('ALL')">{{ t('all') }} <span>{{ placeCounts().ALL }}</span></button>
+        <button type="button" [class.active]="selectedFilter() === 'GREEN'" [attr.aria-pressed]="selectedFilter() === 'GREEN'" (click)="setFilter('GREEN')">{{ t('green') }} <span>{{ placeCounts().GREEN }}</span></button>
+        <button type="button" [class.active]="selectedFilter() === 'VISITOR'" [attr.aria-pressed]="selectedFilter() === 'VISITOR'" (click)="setFilter('VISITOR')">{{ t('visitor') }} <span>{{ placeCounts().VISITOR }}</span></button>
+        <button type="button" [class.active]="selectedFilter() === 'BEACH'" [attr.aria-pressed]="selectedFilter() === 'BEACH'" (click)="setFilter('BEACH')">{{ t('beach') }} <span>{{ placeCounts().BEACH }}</span></button>
+      </div>
       @if (places().length >= 500) {
         <p class="result-cap-note">{{ t('resultCap') }}</p>
       }
       @if (reportsError()) { <p class="places-state places-error" role="status">{{ reportsError() }}</p> }
 
-      @if (!selectedCity) {
+      @if (!selectedCity && (!placeQuery().trim() || placeQuery().trim().length < 2)) {
         <p class="places-state">{{ t('noCity') }}</p>
       }
       @if (loadingPlaces()) {
@@ -178,16 +186,25 @@
           <button type="button" class="retry-button" [disabled]="loadingPlaces()" (click)="retryPlaces()">{{ t('retry') }}</button>
         </div>
       }
-      @if (selectedCity && !loadingPlaces() && !placesError()) {
+      @if (!loadingPlaces() && !placesError() && (selectedCity || globalSearchActive())) {
         <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ resultsCountLabel() }}</p>
       }
       @if (selectedCity && !loadingPlaces() && !placesError() && filteredPlaces().length === 0) {
         <p class="places-state">{{ places().length === 0 ? tWith('emptyPlaces', selectedCity.name) : t('emptyFilter') }}</p>
       }
+      @if (!selectedCity && globalSearchActive() && !loadingPlaces() && !placesError() && filteredPlaces().length === 0) {
+        <p class="places-state">{{ tWith('globalEmpty', placeQuery()) }}</p>
+      }
       @if (filteredPlaces().length > 0) {
         <ul class="places-list">
           @for (place of filteredPlaces(); track place.id) {
             <li [class.place-selected]="selectedPlaceId() === place.id">
+              @if (place.photo) {
+                <a class="place-photo-link" [href]="place.photo.sourceUrl" target="_blank" rel="noopener noreferrer">
+                  <img [src]="place.photo.thumbnailUrl" [alt]="tWith('photoOfPlace', place.name)" loading="lazy" decoding="async" />
+                  <span>{{ place.photo.credit }} · {{ place.photo.license }}</span>
+                </a>
+              }
               <button type="button" class="place-focus-button" [attr.aria-label]="t('selectMap') + ': ' + place.name" [attr.aria-pressed]="selectedPlaceId() === place.id" (click)="selectPlace(place.id)">
                 <i class="legend-dot" [class.green-space]="place.kind === 'green-space'" [class.visitor-place]="place.kind === 'visitor-place'" [class.beach]="place.kind === 'beach'"></i>
                 <span class="place-copy">

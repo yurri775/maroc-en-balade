@@ -1,4 +1,4 @@
-@import 'leaflet/dist/leaflet.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 
 :root {
@@ -101,6 +101,20 @@ footer { display: flex; justify-content: space-between; padding: 21px max(6vw, 2
 .settings-content { position: absolute; z-index: 20; bottom: calc(100% + 6px); left: 0; width: min(340px, 85vw); max-height: 34dvh; overflow-y: auto; padding: 14px; border: 1px solid #dfe6dc; border-radius: 12px; background: #fff; box-shadow: 0 8px 26px #173a3526; color: #53675b; font-size: 11px; line-height: 1.5; }
 .settings-content p { margin: 6px 0 0; }
 .offline-message { margin: 7px 3px 0; color: #885d35; font-size: 11px; line-height: 1.4; }
+.maplibregl-ctrl-group { overflow: hidden; border: 1px solid #dfe6dc !important; border-radius: 10px !important; box-shadow: 0 3px 12px #173a351c !important; }
+.maplibregl-ctrl-attrib { border-radius: 7px 0 0 0; background: #fffffff0 !important; color: #476253 !important; font-size: 9px; }
+.map-marker { display: grid; width: 29px; height: 29px; place-items: center; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #5b62bd; box-shadow: 0 2px 8px #18352e55; cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }
+.map-marker::before { width: 8px; height: 8px; border-radius: 50%; background: #fff; content: ''; }
+.map-marker:hover, .map-marker.selected { z-index: 3; transform: scale(1.22); box-shadow: 0 0 0 4px #ffffff95, 0 3px 10px #18352e55; }
+.place-map-marker-green { background: #258752; }
+.place-map-marker-beach { background: #07889b; }
+.place-map-marker-visitor { background: #6758b7; }
+.city-map-marker { width: 20px; height: 20px; background: #1474a5; }
+.city-map-marker::before { width: 6px; height: 6px; }
+.user-map-marker { width: 23px; height: 23px; background: #126cc2; }
+.report-map-marker { width: 22px; height: 22px; background: #bd3434; }
+.maplibregl-popup-content { padding: 13px 15px !important; border: 1px solid #e4e9e1; border-radius: 12px !important; color: #243f35; box-shadow: 0 8px 26px #173a3526 !important; font: 12px/1.5 'DM Sans', sans-serif !important; }
+.maplibregl-popup-close-button { width: 27px; height: 27px; color: #526d60; font-size: 18px; }
 .place-search-label { display: block; margin: 10px 0 5px; color: #53675b; font-size: 11px; font-weight: 700; }
 .place-search { display: block; width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #dfe7df; border-radius: 9px; background: #fff; color: #33443c; font: inherit; font-size: 12px; }
 @media (max-width: 600px) {
@@ -145,8 +159,8 @@ footer { display: flex; justify-content: space-between; padding: 21px max(6vw, 2
   .explorer-page .explorer-map-column { position: absolute; inset: 0; }
   .explorer-page .explorer-map { position: absolute; inset: 0; height: auto; min-height: 0; border: 0; border-radius: 0; }
   .explorer-page .map-caption { display: none; }
-  .explorer-page .leaflet-top { top: 252px; right: 10px; }
-  .explorer-page .leaflet-bottom { bottom: 33%; }
+  .explorer-page .maplibregl-ctrl-top-right { top: 252px; right: 10px; }
+  .explorer-page .maplibregl-ctrl-bottom-left { bottom: 33%; }
   .explorer-page .map-legend { display: none; }
   .explorer-page .explorer-layout .places-panel { position: absolute; z-index: 500; right: 0; bottom: 0; left: 0; height: 33%; max-height: none; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); border: 1px solid #dfe6dc; border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -7px 24px #173a351c; }
   .explorer-page .places-panel-heading h2 { font-size: 16px; }

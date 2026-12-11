@@ -8,7 +8,17 @@ export interface OsmPlace {
   osmType?: 'node' | 'way' | 'relation';
   osmId?: number;
   wikidataId?: string;
+  wikimediaCommons?: string;
+  wikimediaCommonsCategory?: string;
+  photo?: PlacePhoto;
   sourceLabel: string;
   sourceUrl: string;
   backendPlaceId?: string;
+}
+
+export interface PlacePhoto {
+  thumbnailUrl: string;
+  sourceUrl: string;
+  credit: string;
+  license: string;
 }

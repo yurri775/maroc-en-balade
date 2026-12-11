@@ -1,4 +1,5 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS places (
     id UUID PRIMARY KEY,
@@ -8,6 +9,8 @@ CREATE TABLE IF NOT EXISTS places (
     longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
     geom geometry(Point, 4326),
     wikidata_id VARCHAR(32),
+    wikimedia_commons VARCHAR(255),
+    wikimedia_commons_category VARCHAR(255),
     source VARCHAR(180) NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
     CONSTRAINT places_category_valid CHECK (category IN (
@@ -18,6 +21,8 @@ CREATE TABLE IF NOT EXISTS places (
 
 ALTER TABLE places ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 ALTER TABLE places ADD COLUMN IF NOT EXISTS wikidata_id VARCHAR(32);
+ALTER TABLE places ADD COLUMN IF NOT EXISTS wikimedia_commons VARCHAR(255);
+ALTER TABLE places ADD COLUMN IF NOT EXISTS wikimedia_commons_category VARCHAR(255);
 ALTER TABLE places DROP CONSTRAINT IF EXISTS places_category_valid;
 ALTER TABLE places ADD CONSTRAINT places_category_valid CHECK (category IN (
     'PARK', 'GARDEN', 'BEACH', 'TOURIST_ATTRACTION', 'MUSEUM', 'VIEWPOINT',
@@ -28,6 +33,7 @@ ALTER TABLE places ALTER COLUMN geom SET NOT NULL;
 CREATE INDEX IF NOT EXISTS places_geom_gist ON places USING GIST (geom);
 CREATE INDEX IF NOT EXISTS places_geography_gist ON places USING GIST ((geom::geography));
 CREATE INDEX IF NOT EXISTS places_wikidata_idx ON places (wikidata_id) WHERE wikidata_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS places_name_trgm_idx ON places USING GIN (name gin_trgm_ops);
 CREATE UNIQUE INDEX IF NOT EXISTS places_osm_source_unique ON places (source) WHERE source LIKE 'OpenStreetMap/%';
 
 CREATE TABLE IF NOT EXISTS safety_reports (

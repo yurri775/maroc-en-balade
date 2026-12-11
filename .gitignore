@@ -25,4 +25,6 @@ build/
 # Journaux et données locales
 *.log
 data/local/
+frontend/app/public/maps/*.pmtiles
+frontend/app/public/map-assets/
 

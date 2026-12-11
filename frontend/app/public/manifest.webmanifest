@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Maroc en balade",
+  "short_name": "Balade Maroc",
+  "description": "Explore les lieux du Maroc, même quand la connexion est indisponible.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f3",
+  "theme_color": "#153f37",
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }
+  ]
+}

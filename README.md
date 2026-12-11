@@ -9,7 +9,7 @@ Priorité actuelle : Lot 2 — revue de l’explorateur et accessibilité. La s�
 ## Pile technique visée
 
 - Frontend : Angular et TypeScript
-- Carte et lieux : Leaflet, tuiles OpenStreetMap et résultats à proximité via Overpass Afrique (extrait régional actualisé quotidiennement), avec attribution visible
+- Carte et lieux : MapLibre GL JS, PMTiles vectorielles locales du Maroc, OSM/Overpass et PostGIS, avec attribution visible
 - Backend : Java et Spring Boot
 - Base de données : PostgreSQL avec PostGIS
 - Environnement de développement : Docker
@@ -52,6 +52,8 @@ Pour travailler uniquement sur l’interface dans Kali sous WSL :
 
 ```bash
 cd /mnt/c/Users/marwa/Desktop/maps/frontend/app
+npm install
+npm run prepare:offline-map
 npm start
 ```
 
@@ -64,6 +66,20 @@ Ouvre ensuite `http://localhost:4200`. La page HTML/CSS/JavaScript d'exercice re
 L’import national OpenStreetMap dans PostGIS est disponible, mais doit encore être exécuté et vérifié dans ton environnement Docker. Le fichier PBF est conservé dans un volume Docker. Pour les étapes, licences, recherche de proximité et recherche de localités partout au Maroc, consulte [docs/OSM-DATA.md](docs/OSM-DATA.md) et [backend/scripts/osm](backend/scripts/osm).
 
 Les signalements sont enregistres en attente de moderation ; seuls les signalements valides et recents peuvent apparaitre en rouge. Voir les routes et la configuration de moderation dans [docs/OSM-DATA.md](docs/OSM-DATA.md).
+
+### Préparer le mode hors connexion
+
+Dans Kali/WSL, installe d’abord les dépendances JavaScript et prépare le paquet cartographique local (premier téléchargement requis) :
+
+```bash
+cd /mnt/c/Users/marwa/Desktop/maps/frontend/app
+npm install
+npm run prepare:offline-map
+```
+
+Le fichier PMTiles et les ressources de style restent sur ton poste et ne sont pas ajoutés à Git. La version Docker doit être reconstruite après cette préparation. Détails et limites : [docs/OFFLINE-MODE.md](docs/OFFLINE-MODE.md).
+
+La recherche nationale des lieux, les structures algorithmiques et les photos reliées à chaque lieu par OSM/Wikidata sont expliquées dans [docs/SEARCH-ALGORITHMS.md](docs/SEARCH-ALGORITHMS.md).
 
 Pour les autres depots GitHub qui peuvent enrichir la carte, leurs apports, licences et limites, consulte [docs/GITHUB-DATA-SOURCES.md](docs/GITHUB-DATA-SOURCES.md).
 

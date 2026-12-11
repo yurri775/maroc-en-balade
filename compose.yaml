@@ -1,6 +1,8 @@
 services:
   db:
-    image: postgis/postgis:17-3.7
+    build:
+      context: ./database
+      dockerfile: Dockerfile
     environment:
       POSTGRES_DB: ${DB_NAME:-maroc_balade}
       POSTGRES_USER: ${DB_USERNAME:-maroc_app}

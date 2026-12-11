@@ -10,6 +10,8 @@ interface BackendPlace {
   category: 'PARK' | 'GARDEN' | 'BEACH' | 'TOURIST_ATTRACTION' | 'MUSEUM' | 'VIEWPOINT' | 'NATURE_RESERVE' | 'GALLERY' | 'ACCOMMODATION' | 'OTHER';
   location: { latitude: number; longitude: number };
   wikidataId?: string;
+  wikimediaCommons?: string;
+  wikimediaCommonsCategory?: string;
   source: string;
 }
 
@@ -23,6 +25,18 @@ export class BackendPlaceService {
     });
     if (!response.ok) throw new Error(`L'API a répondu avec le code ${response.status}.`);
 
+    const places = (await response.json()) as BackendPlace[];
+    return places.map((place) => this.toMapPlace(place));
+  }
+
+  async searchByName(query: string, signal?: AbortSignal): Promise<OsmPlace[]> {
+    const params = new URLSearchParams({ q: query.trim(), limit: '40' });
+    const response = await fetch(`/api/places/search?${params}`, {
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`L'API a répondu avec le code ${response.status}.`);
     const places = (await response.json()) as BackendPlace[];
     return places.map((place) => this.toMapPlace(place));
   }
@@ -42,6 +56,8 @@ export class BackendPlaceService {
       osmType: osmSource ? this.osmType(osmSource[1]) : undefined,
       osmId: osmSource ? Number(osmSource[2]) : undefined,
       wikidataId: place.wikidataId,
+      wikimediaCommons: place.wikimediaCommons,
+      wikimediaCommonsCategory: place.wikimediaCommonsCategory,
       sourceLabel: place.source.includes('OpenStreetMap') ? 'OpenStreetMap' : place.source,
       sourceUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,
     };

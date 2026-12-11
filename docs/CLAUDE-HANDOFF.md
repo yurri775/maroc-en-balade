@@ -32,10 +32,11 @@ Les lieux touristiques, espaces verts et plages ne sont pas des évaluations de 
 
 - Dépôt GitHub : `https://github.com/yurri775/maroc-en-balade`, branche `main`.
 - Dernier commit publié de référence : `ceccaa5` — `Containerize the Morocco map stack`.
-- Pile actuelle : Angular 22 et TypeScript, Leaflet, Java 21 et Spring Boot, PostgreSQL avec PostGIS.
+- Pile actuelle en migration : Angular 22 et TypeScript, MapLibre GL JS avec PMTiles locales, Java 21 et Spring Boot, PostgreSQL avec PostGIS.
 - Frontend : accueil, explorateur, carte interactive, filtres de lieux, pages de signalement et de modération.
 - Données de lieux : pipeline national OpenStreetMap/Geofabrik; la base de l’environnement local n’est pas encore remplie, car le dernier import a échoué sur des chemins OSM ouverts. Le script a été corrigé localement, mais doit encore être reconstruit, relancé et contrôlé. Overpass complète les résultats à la demande; Private.coffee sert de repli. Les réponses PostgreSQL sont filtrées géographiquement.
 - Recherche : villes et géocodage restreint au Maroc; rayon réglable; filtre par région; liste locale des 1 503 communes avec recherche sensible aux accents et aux noms arabes. La liste est épinglée au commit `4ec363333fea43e712820e20f59532bac5df0b07` de `zkousama/morocco-communes`.
+- Algorithmes de recherche : suggestions des communes par trie et index exact par table de hachage; recherche nationale par trigrammes PostgreSQL; historique LIFO borné; file FIFO des requêtes Overpass; index spatiaux GiST/PostGIS; distances Haversine avec garde numérique. Voir `docs/SEARCH-ALGORITHMS.md`.
 - Signalements : liés à un lieu, date récente, état initial en attente; seuls les signalements publiés par la modération et encore récents sont publics. La modération utilise une clé d'administration. Vérifier le code et la documentation avant d'étendre ce flux.
 - Attribution : OpenStreetMap/ODbL et HCP/CC BY 4.0 sont affichés ou documentés selon les champs utilisés. Les photos et autres sources ont des licences distinctes à vérifier.
 - État de construction des versions locales modifiées : à revérifier après les corrections en cours. Une compilation ne remplace pas une vérification visuelle ni des vérifications métier.

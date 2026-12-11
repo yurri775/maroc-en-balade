@@ -23,4 +23,8 @@ export class HomePage {
 
     this.router.navigate(['/explorer'], { queryParams: { ville: searchedCity } });
   }
+
+  explore(city: string): void {
+    this.router.navigate(['/explorer'], { queryParams: { ville: city } });
+  }
 }

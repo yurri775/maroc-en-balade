@@ -55,6 +55,42 @@
     </article>
   </section>
 
+  <section class="featured-places" aria-labelledby="featured-title">
+    <div class="featured-heading">
+      <div>
+        <p class="eyebrow">Quelques idées pour commencer</p>
+        <h2 id="featured-title">Des lieux marocains, en vrai.</h2>
+      </div>
+      <p>Chaque photo montre le lieu indiqué. Ouvre sa recherche pour découvrir les repères cartographiés autour.</p>
+    </div>
+    <div class="featured-grid">
+      <article class="featured-card">
+        <img src="https://images.unsplash.com/flagged/photo-1555169048-3c4845cfcf1c?auto=format&amp;fit=crop&amp;w=960&amp;q=80" alt="Ruelle bleue de Chefchaouen, rue Bin Souaki" loading="lazy" decoding="async" />
+        <div class="featured-card-copy">
+          <div><p class="featured-region">Tanger-Tétouan-Al Hoceïma</p><h3>Chefchaouen</h3></div>
+          <a class="photo-credit" href="https://unsplash.com/photos/a-narrow-street-with-blue-steps-and-potted-plants-JibMa0FbyHw" target="_blank" rel="noopener noreferrer">Photo : Milad Alizadeh · Unsplash</a>
+          <button type="button" (click)="explore('Chefchaouen')">Explorer ce lieu <span aria-hidden="true">↗</span></button>
+        </div>
+      </article>
+      <article class="featured-card">
+        <img src="https://images.unsplash.com/photo-1683138158840-b9988d9fe42e?auto=format&amp;fit=crop&amp;w=960&amp;q=80" alt="Dunes de sable de Merzouga au Sahara marocain" loading="lazy" decoding="async" />
+        <div class="featured-card-copy">
+          <div><p class="featured-region">Drâa-Tafilalet</p><h3>Dunes de Merzouga</h3></div>
+          <a class="photo-credit" href="https://unsplash.com/photos/a-sand-dune-with-lines-in-the-sand-T4WBBTa2bHc" target="_blank" rel="noopener noreferrer">Photo : Marco D’Abramo · Unsplash</a>
+          <button type="button" (click)="explore('Merzouga')">Explorer ce lieu <span aria-hidden="true">↗</span></button>
+        </div>
+      </article>
+      <article class="featured-card">
+        <img src="https://images.unsplash.com/photo-1743501284467-059d7b6a6b78?auto=format&amp;fit=crop&amp;w=960&amp;q=80" alt="Plage d’Essaouira sur la côte atlantique marocaine" loading="lazy" decoding="async" />
+        <div class="featured-card-copy">
+          <div><p class="featured-region">Marrakech-Safi</p><h3>Essaouira</h3></div>
+          <a class="photo-credit" href="https://unsplash.com/photos/beachgoers-stroll-on-a-sandy-beach-under-a-blue-sky-OzxStK_7xvo" target="_blank" rel="noopener noreferrer">Photo : Manoa Angelo · Unsplash</a>
+          <button type="button" (click)="explore('Essaouira')">Explorer ce lieu <span aria-hidden="true">↗</span></button>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <p class="demo-note">
     Cette page est un prototype d’apprentissage. Elle ne contient pas encore
     de lieux ni de conseils de sécurité réels.
