@@ -1,0 +1,82 @@
+services:
+  db:
+    image: postgis/postgis:17-3.7
+    environment:
+      POSTGRES_DB: ${DB_NAME:-maroc_balade}
+      POSTGRES_USER: ${DB_USERNAME:-maroc_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-dev-only-change-me}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-maroc_balade}
+      DB_USERNAME: ${DB_USERNAME:-maroc_app}
+      DB_PASSWORD: ${DB_PASSWORD:-dev-only-change-me}
+      NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org/search}
+      MODERATION_API_KEY: ${MODERATION_API_KEY:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/api/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend/app
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  osm-importer:
+    profiles: ["import"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.importer
+    environment:
+      DB_NAME: ${DB_NAME:-maroc_balade}
+      DB_USERNAME: ${DB_USERNAME:-maroc_app}
+      DB_PASSWORD: ${DB_PASSWORD:-dev-only-change-me}
+      DB_HOST: db
+      DB_PORT: 5432
+      OSM_DATA_DIR: /osm-data
+    volumes:
+      - morocco-osm-data:/osm-data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  postgres-data:
+  morocco-osm-data:

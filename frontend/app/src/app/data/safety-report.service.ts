@@ -31,13 +31,13 @@ interface SubmitReportResponse {
   message: string;
 }
 
-const API_URL = 'http://localhost:8080/api/reports';
+const API_URL = '/api/reports';
 const NEARBY_TIMEOUT_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class SafetyReportService {
   async findPending(moderationKey: string): Promise<PendingSafetyReport[]> {
-    const response = await fetch('http://localhost:8080/api/admin/reports', {
+    const response = await fetch('/api/admin/reports', {
       headers: { 'X-Moderation-Key': moderationKey },
     });
     if (!response.ok) throw new Error(await this.errorMessage(response));
@@ -46,7 +46,7 @@ export class SafetyReportService {
 
   async moderate(id: string, moderationKey: string, status: 'PUBLISHED' | 'REJECTED'): Promise<void> {
     const params = new URLSearchParams({ status });
-    const response = await fetch(`http://localhost:8080/api/admin/reports/${encodeURIComponent(id)}?${params}`, {
+    const response = await fetch(`/api/admin/reports/${encodeURIComponent(id)}?${params}`, {
       method: 'PATCH',
       headers: { 'X-Moderation-Key': moderationKey },
     });

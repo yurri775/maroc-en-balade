@@ -26,12 +26,35 @@ Les outils seront introduits progressivement au fil des sprints.
 
 ## Démarrage
 
-Dans Kali sous WSL, depuis la racine du dépôt :
+### Démarrer l’application complète avec Docker
+
+Il faut Docker Desktop avec l’intégration WSL activée. Depuis la racine du dépôt, copie `.env.example` vers `.env`, puis lance :
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build -d
+```
+
+Ouvre ensuite [http://localhost:4200/explorer?ville=Fes](http://localhost:4200/explorer?ville=Fes). L’interface, l’API Spring Boot et PostgreSQL/PostGIS démarrent ensemble. L’API de santé est disponible sur [http://localhost:8080/api/health](http://localhost:8080/api/health).
+
+Pour charger aussi l’extrait national OSM dans PostGIS (téléchargement et import initial) :
+
+```powershell
+docker compose --profile import run --rm osm-importer
+```
+
+Le guide complet, les commandes d’arrêt et les limites de l’import sont dans [docs/DOCKER.md](docs/DOCKER.md).
+
+### Développement Angular seul
+
+Pour travailler uniquement sur l’interface dans Kali sous WSL :
 
 ```bash
 cd /mnt/c/Users/marwa/Desktop/maps/frontend/app
 npm start
 ```
+
+Le proxy Angular relaie les appels `/api` vers l’API locale sur le port 8080.
 
 Ouvre ensuite `http://localhost:4200`. La page HTML/CSS/JavaScript d'exercice reste disponible dans [frontend/basics/index.html](frontend/basics/index.html). Voir [docs/SPRINTS.md](docs/SPRINTS.md) pour le parcours et le tableau de suivi.
 

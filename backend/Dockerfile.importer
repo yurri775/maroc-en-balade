@@ -1,0 +1,10 @@
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl osm2pgsql postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /workspace
+COPY scripts/osm ./scripts/osm
+RUN chmod +x ./scripts/osm/import-morocco.sh
+ENV OSM_DATA_DIR=/osm-data
+VOLUME ["/osm-data"]
+ENTRYPOINT ["./scripts/osm/import-morocco.sh"]

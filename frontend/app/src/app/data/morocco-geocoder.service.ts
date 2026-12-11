@@ -9,7 +9,7 @@ interface NominatimResult {
 }
 
 const CACHE_PREFIX = 'maroc-en-balade:geocode:ma:v1:';
-const GEOCODING_ENDPOINT = 'http://localhost:8080/api/geocoding';
+const GEOCODING_ENDPOINT = '/api/geocoding';
 const REQUEST_TIMEOUT_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })

@@ -39,7 +39,7 @@ Sprints prévus sur deux semaines, à adapter selon le temps disponible. Chaque 
 | 15 | Modération et confiance | À faire | Retrait, contestation, expiration et transparence |
 | 16 | Identité et protection des données | À faire | Décider si des comptes sont nécessaires et minimiser les données |
 | 17 | Qualité et actualisation des données | À faire | Imports reproductibles, provenance et dédoublonnage |
-| 18 | Docker | À faire | Environnement local reproductible |
+| 18 | Docker | En cours — Compose, images multi-étapes, PostGIS et import OSM conteneurisés; stack frontend/API/base vérifiée healthy. Import national documenté, pas encore lancé dans cette base locale | Environnement local reproductible |
 | 19 | Qualité, mobile et accessibilité | À faire | Parcours fiables sur téléphone et clavier |
 | 20 | Vérifications automatisées et intégration continue | À faire | Vérifier les changements avant leur livraison |
 | 21 | Sécurité et préparation du déploiement | À faire | Configuration de production sûre et sauvegardable |

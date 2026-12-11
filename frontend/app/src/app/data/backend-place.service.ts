@@ -18,7 +18,7 @@ export class BackendPlaceService {
   async findNearbyPlaces(city: MoroccanCity, radiusMeters: number): Promise<OsmPlace[]> {
     const [lat, lon] = city.coordinates;
     const params = new URLSearchParams({ lat: String(lat), lon: String(lon), radius: String(radiusMeters) });
-    const response = await fetch(`http://localhost:8080/api/places?${params}`, {
+    const response = await fetch(`/api/places?${params}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`L'API a répondu avec le code ${response.status}.`);
